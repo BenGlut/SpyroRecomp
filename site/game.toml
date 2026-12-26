@@ -1,0 +1,44 @@
+schema = 1
+id = "spyro-the-dragon"
+name = "Spyro the Dragon Recompiled"
+original = "Spyro the Dragon"
+year = 1998
+serial = "SCES-01438"
+region = "Europe (PAL)"
+languages = ["en", "fr", "de", "es", "it"]
+summary = "Spyro the Dragon, from your own disc."
+saves = "saves` / `build-release/saves"
+after_build = ["Confirm BIOS and Disc", "PLAY"]
+
+[image]
+cue = 1
+bin = 1
+chd = false
+note = ""
+
+[exe]
+macos = "Spyro_the_Dragon"
+windows = "Spyro_the_Dragon.exe"
+linux = "Spyro_the_Dragon"
+
+[tools]
+macos = ["xcode-select --install", "brew install cmake ninja python"]
+windows = []
+linux = ["cmake", "ninja", "python3 (3.11 or newer)", "gcc/g++ or clang"]
+
+[build]
+time = ""
+memory = ""
+measured_on = ""
+
+[systems]
+macos = "not tested"
+windows = "not tested"
+linux = "not tested"
+
+[[status]]
+area = "The whole game"
+state = "Not tested yet"
+
+[[known_issues]]
+text = "Not built or played yet."
