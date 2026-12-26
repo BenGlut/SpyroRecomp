@@ -57,8 +57,9 @@ else: s += '\n[audio]\nvolume = 0\n'
 open(p, 'w').write(s)
 PY
   echo "volume 0 in ${f#$K/}"; done
-  open_kit soak 120 "$(play soak)"
-  CARD="$C" SOUND_TAP=0 TAIL=80 route soak tools/run/soak.py "$MIN"; stop
+  open_kit soak 120 "$(play soak)" --debug-port 4377     # not the default: other games of this Mac use it
+  STOP_ON_GAP="${STOP_ON_GAP-1}" "$PY" tools/run/monitor.py "$L/monitor.log" "$K/build-release" & M=$!   # ends with the game; the first gap ends both
+  CARD="$C" SOUND_TAP=0 TAIL=80 route soak tools/run/soak.py "$MIN"; stop; wait $M
   echo "KIT SOAK OK" ;;
 *) sed -n 2,6p "$0"; exit 2 ;;
 esac

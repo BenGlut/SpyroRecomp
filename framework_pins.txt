@@ -1,4 +1,4 @@
-psxrecomp=fe461d25 (fe461d25a5956867ce1ecb7b4b9704199293c870) BenGlut/psxrecomp kit-common = RetroPortingToolKit/psxrecomp 5756c2ed + 29 commits, the same for every game: setup host for self-compile kits, one place for a kit's memory cards, portable toolchain fallback, a fallback HD texture pack behind the player's own, and one game's HD menu code behind [video] hd_menu_profile (off by default).
+psxrecomp=edd0ae72 (edd0ae7252ad200a4ea39d9d5e5a9516e04b8d47) BenGlut/psxrecomp kit-next = RetroPortingToolKit/psxrecomp 5756c2ed + 33 commits, the same for every game: setup host for self-compile kits, one place for a kit's memory cards, portable toolchain fallback, a fallback HD texture pack behind the player's own, one game's HD menu code behind [video] hd_menu_profile (off by default), unknown dispatches counted in player builds, and CRC32 with the CPU's instructions on ARM.
 recomp-ui=c40e9d5 (c40e9d59d172b690ccc05fec3c3f59acc91ba279) BenGlut/recomp-ui micro-machines-v3-kit = upstream 298a4c5 + 1 commit
 recomp-net=c28e239 (c28e2391e2f2cb639c08b2ff24bb030248b8cd4f)
 retcomm-rbengine=28a2a47 (28a2a472986a7d692d0378a22e756b0936413507)
