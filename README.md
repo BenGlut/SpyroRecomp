@@ -66,7 +66,7 @@
 
 | | | |
 |---|---|---|
-| <img src="docs/readme/i-played.svg" width="24" height="24" alt=""> | **Levels** | The home world was played and its first dragons freed. Stone Hill was entered and left by the pause menu. **No level was finished.** The rest of the game is not tested |
+| <img src="docs/readme/i-played.svg" width="24" height="24" alt=""> | **Levels** | The home world was played and its first dragons freed. In Stone Hill, the first level, a script reached the exit and returned home, trying again from save states: not in one run. The other levels are not tested |
 | <img src="docs/readme/i-speed.svg" width="24" height="24" alt=""> | **Speed** | The original speed of the European disc, measured during 30 minutes without a stop |
 | <img src="docs/readme/i-start.svg" width="24" height="24" alt=""> | **Sound** | Music from the disc, at the disc's level; no gap in the measured runs |
 | <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **Memory card** | The fairy saved the game, and it was loaded again after a restart |

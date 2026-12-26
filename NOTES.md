@@ -38,8 +38,8 @@ the window hidden, sound to a dummy device.
 
 - **Buttons** (looked at on screen): Cross jumps and, pressed again in the air, glides; Square charges; Circle breathes fire; Triangle looks
   around; L1 and R1 roll; L2 and R2 turn the camera; Select shows the count; Start pauses.
-- **Stone Hill** (level 11): the start is at (133146, 121801). The exit that ends the level is not found: the pilot drives straight at its
-  goals and the walls stop it.
+- **Stone Hill** (level 11): the start is at (133146, 121801). The way home is the golden pad "Return Home" behind the last dragon, the
+  object of class 9 at (141312, 171622, 20480). Walking onto it gives state 1, the screen "Returning Home", then level 10.
 
 ## Measured (Mac mini M4, 2026-12-26)
 
@@ -55,6 +55,10 @@ the window hidden, sound to a dummy device.
 - **Music** (`tools/run/music.py`, then `tools/study/music_level.py`; Artisans, XA file 1 channel 0): what the port hands to the mixer from the
   disc is -16.5 dB RMS, the same track decoded straight from the disc -17.1 dB (pin fe461d25; -16.9 dB before). The whole output is -20.5 dB
   (the game's own volume). Not compared with a console.
+
+- **Stone Hill finished** (`tools/run/objects.py`, then `tools/run/exit_search.py 40 141312,171622,20480`, headless, pin fe461d25): the
+  exit was reached after 29 tries from save states (82 seconds of running), one dragon freed on the way, "Returning Home", back in Artisans
+  with 2 dragons; 0 unknown code. The pad only, memory only read. Not one unbroken run, and headless: no speed measured.
 
 ## Other ports of this game (read 2026-12-26; nothing copied from either)
 
@@ -83,10 +87,11 @@ tools/heavy_lock.sh spyro-route-load tools/run/run.sh build-release tools/run/ro
 tools/heavy_lock.sh spyro-route-exit tools/run/run.sh build-release tools/run/exit_level.py   # Stone Hill, Exit Level, home, save
 tools/heavy_lock.sh spyro-soak tools/run/run.sh build-release tools/run/soak.py 30            # 30 minutes of play
 tools/heavy_lock.sh spyro-route-music tools/run/run.sh build-release tools/run/music.py       # then tools/study/music_level.py
-IR=4x tools/heavy_lock.sh spyro-route-look tools/run/run.sh build-release tools/run/pilot.py look   # Stone Hill: buttons, objects, pictures
+tools/heavy_lock.sh spyro-route-objects tools/run/run.sh build-release tools/run/objects.py          # objects and memory; state at Stone Hill
+GAME_WINDOW=--headless tools/heavy_lock.sh spyro-route-search tools/run/run.sh build-release tools/run/exit_search.py 40 141312,171622,20480
 IR=4x PSX_X_DEBUG_PAUSE=1 tools/heavy_lock.sh spyro-route-film tools/run/run.sh build-release tools/run/film.py hero/main-4x
 PSX_X_DEBUG_PAUSE=1 tools/heavy_lock.sh spyro-route-film tools/run/run.sh build-release tools/run/film.py hero/main of=hero/main-4x
 ```
 
 `IR=4x` draws at four times the console's resolution (screen 512 x 256, so pictures of 2048 x 1024, to be shown 4:3).
-`pilot.py` and `film.py` use save states as working tools. The film is 30 seconds in the Artisans home world, played by the script.
+`exit_search.py` and `film.py` use save states as working tools. The film is 30 seconds in the Artisans home world, played by the script.

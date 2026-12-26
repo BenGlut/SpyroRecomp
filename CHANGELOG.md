@@ -12,5 +12,6 @@ Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the p
 
 ### Known issues
 
-- No level was finished, and no person has played it yet. Windows and Linux are not tested.
+- No person has played it yet. The one level finished, Stone Hill, was finished by a script that tried again from save states. Windows and
+  Linux are not tested.
 - The Crash Bandicoot: Warped demo that the same disc holds is not in this port.

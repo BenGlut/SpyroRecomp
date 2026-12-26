@@ -6,12 +6,13 @@
 
 - Title menu, New Game, the Artisans home world, dragons freed, the fairy saves, the save loaded after a restart.
 - From Artisans into Stone Hill, pause menu, "Exit Level", back home.
+- Stone Hill finished: its exit reached and the way home taken, by a script that tried again from save states.
 - 30 minutes without a stop at the original speed; no code met that was not translated.
 - The music's level against the disc's own.
 
 ## Next
 
-- A level finished.
+- A level finished in one run.
 - The kits made by GitHub, installed as a new player would.
 - A person playing, with a controller and speakers.
 - Windows and Linux played.

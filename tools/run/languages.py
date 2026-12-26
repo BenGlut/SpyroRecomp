@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""languages.py <n>: choose the n-th language after English at the title (0 = English), then picture the title menu, the memory card screen, and,
+from the save of "route.py new", the pause menu in the game. Pictures logs/shots/lang-*.png; one run of the program for each language."""
+import sys
+from spyro import *
+
+n = int(sys.argv[1])
+end = time.time() + 180
+while time.time() < end and u32(STATE) != TITLE: press('START', after=90)
+if u32(STATE) != TITLE: fail('no title')
+frames(300); tap('START', 200, 'menu')
+press('DOWN', after=60)                                   # onto the language line
+for i in range(n): press('CROSS', after=120)
+frames(100); note(f'lang-{n}-title')
+press('UP', after=60); tap('CROSS', 450, f'lang-{n}-card'); tap('CROSS', 450, f'lang-{n}-slots')
+tap('CROSS', 200, f'lang-{n}-loading'); level()
+tap('START', 200, f'lang-{n}-pause')
+report(); print('LANGUAGE OK')
