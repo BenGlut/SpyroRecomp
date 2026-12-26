@@ -1,9 +1,10 @@
 """spyro.py: what the routes of this game share. from spyro import *   (connects to the running game, port 4377).
 The way through the menus: title (START) > "Start game" (CROSS) > memory card one (CROSS) > on a card without a save file "Create File" (CROSS,
 the cursor then on New Game) > three slots with New Game / Load Game, the cursor on Load Game when the card already had the file."""
-import os, struct, sys
+import math, os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from steps import *
+import dbg
 
 STATE, SUB = 0x8007C0A4, 0x8007F708     # the main loop's switch at 0x80038A00..: 0 playing, 2 pause, 3 status screen, 8 a dragon being freed, 11 the fairy who saves, 13 title, 14 story scenes
 LEVEL = 0x8007C23C                      # 10 in the Artisans home world
@@ -12,6 +13,25 @@ os.makedirs(f'{W}/logs/ram', exist_ok=True)
 
 POS = 0x8007D450                        # where Spyro stands: x, y, z
 def pos(): return struct.unpack('<3i', ram(POS, 12))
+def objects():
+    """The level's objects: (number, class, x, y, z). The list starts at the pointer at 0x8007C0FC, 0x58 bytes each, 0xFF ends it."""
+    base = u32(0x8007C0FC); out = []
+    d = ram(base, 0x4000) + ram(base + 0x4000, 0x4000)
+    for k in range(len(d) // 0x58):
+        o = k * 0x58
+        if d[o + 0x48] == 0xFF: break
+        out.append((k, struct.unpack_from('<H', d, o + 0x36)[0], *struct.unpack_from('<3i', d, o + 0x0C)))
+    return out
+def state(op, slot):
+    """Save or load a save state (a working tool of the pilot, not something a player does)."""
+    r = call('savestate', slot=slot, op=op)
+    if not r.get('ok'): fail(f'state {op} {slot}: {r}')
+    if dbg.STEPPED: call('step', frames=2, wait=True)      # a state is written or read at a VBlank; not part of a trace
+    end = time.time() + 20
+    while call('savestate_status').get('pending'):
+        if time.time() > end: fail(f'state {op} {slot} never happened')
+        time.sleep(0.02)
+    if not call('savestate_status').get('last_ok'): fail(f'state {op} {slot} failed')
 def dump(name):
     with open(f'{W}/logs/ram/{name}.bin', 'wb') as f:
         for a in range(0x80000000, 0x80200000, 0x4000): f.write(ram(a, 0x4000))
@@ -61,3 +81,49 @@ def new_game():
 def load_game():
     if title(): fail('the memory card holds no save to load')
     tap('CROSS', 200, 'load-chosen'); level()     # the next CROSS takes the first slot
+MOVES = [('UP', 80, 6), ('UP+CROSS', 30, 5), ('LEFT', 30, 3), ('RIGHT', 30, 3), ('UP+SQUARE', 80, 3), ('CIRCLE', 10, 2), ('DOWN', 50, 3),
+         ('UP+LEFT', 40, 2), ('UP+RIGHT', 40, 2), ('L2', 40, 1), ('R2', 40, 1), ('CROSS', 10, 1), ('', 100, 1)]
+PORTAL = [(86000, 48800), (92000, 50700), (101000, 53000), (106000, 54500)]     # the way from the start into Stone Hill
+DIRS = ['UP', 'UP+LEFT', 'LEFT', 'DOWN+LEFT', 'DOWN', 'DOWN+RIGHT', 'RIGHT', 'UP+RIGHT']      # 45 degrees apart, as seen by the camera
+camera = {'yaw': None, 'sign': 1}
+def wrap(a): return (a + math.pi) % (2 * math.pi) - math.pi
+def step(keys, n):
+    """Hold the direction, give the heading Spyro ran (None when he did not move)."""
+    x, y, _ = pos(); put(1, keys); frames(n); put(1); x1, y1, _ = pos()
+    return math.atan2(y1 - y, x1 - x) if math.hypot(x1 - x, y1 - y) > 60 else None
+def walk_to(tx, ty, near=900, limit=90):
+    """Run toward (tx, ty) until near it, the level changes or a dragon is freed. The pad's directions are the camera's: its heading is taken
+    again from every step. A jump when stuck, then another way round."""
+    end = time.time() + limit; level_now = u32(LEVEL); stuck = k = 0
+    while time.time() < end:
+        if u32(STATE) in (FREEING, FAIRY) or u32(LEVEL) != level_now: return True
+        if u32(STATE) != PLAYING: frames(50); continue
+        x, y, _ = pos()
+        if math.hypot(tx - x, ty - y) < near: return True
+        if camera['yaw'] is None:
+            up = step('UP', 14); left = step('LEFT', 14)
+            if up is None: press(random.choice(['DOWN', 'LEFT', 'RIGHT']), hold=30, after=20); continue
+            camera['yaw'] = up
+            if left is not None: camera['sign'] = 1 if wrap(left - up) > 0 else -1; camera['yaw'] = wrap(left - camera['sign'] * math.pi / 2)
+            continue
+        i = round(wrap(math.atan2(ty - y, tx - x) - camera['yaw']) * camera['sign'] / (math.pi / 4)) % 8
+        heading = step(DIRS[i], 12); k += 1
+        if k % 25 == 0: say('walking', pos(), 'to', (tx, ty))
+        if heading is None:
+            stuck += 1
+            if stuck % 3: press('CROSS+' + DIRS[i], hold=25, after=10)
+            else: press(DIRS[(i + random.choice([2, 6])) % 8], hold=60, after=10); camera['yaw'] = None
+        else: stuck = 0; camera['yaw'] = wrap(heading - camera['sign'] * i * math.pi / 4)
+    return False
+
+def enter_level(limit=480):
+    """From the home world into a level: toward Stone Hill's portal, then random moves until the level changes (another portal is possible)."""
+    home = u32(LEVEL)
+    for x, y in PORTAL:
+        if u32(LEVEL) != home: break
+        camera['yaw'] = None; say('toward', (x, y), 'reached', walk_to(x, y), 'at', pos())
+    end = time.time() + limit
+    while time.time() < end and u32(LEVEL) == home:
+        if u32(STATE) == FAIRY: frames(100); press('DOWN', after=20); press('DOWN', after=20); press('CROSS', after=150); continue
+        if u32(STATE) != PLAYING: frames(100); continue
+        keys, long, _ = random.choices(MOVES, [m[2] for m in MOVES])[0]; put(1, keys); frames(int(long * random.uniform(.6, 1.6))); put(1); frames(5)

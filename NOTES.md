@@ -36,6 +36,11 @@ the window hidden, sound to a dummy device.
   three slots, New Game or Load Game.
 - **Saving:** after a dragon is freed, the fairy on its pedestal offers "Save Game / Replay Dragon / Continue".
 
+- **Buttons** (looked at on screen): Cross jumps and, pressed again in the air, glides; Square charges; Circle breathes fire; Triangle looks
+  around; L1 and R1 roll; L2 and R2 turn the camera; Select shows the count; Start pauses.
+- **Stone Hill** (level 11): the start is at (133146, 121801). The exit that ends the level is not found: the pilot drives straight at its
+  goals and the walls stop it.
+
 ## Measured (Mac mini M4, 2026-12-26)
 
 - **30 minutes without a stop** (`tools/run/soak.py 30`, random moves from the save, nearly all of it in Stone Hill): 49.75 VBlanks a second,
@@ -45,10 +50,11 @@ the window hidden, sound to a dummy device.
   1 of 4 dragons in the Artisans home world.
 - **Out of a level** (`tools/run/exit_level.py`, on pin 1513ecec, then `route.py load`): into Stone Hill, "Exit Level", home, the second dragon
   freed, the fairy saves; after a restart the slot shows 2 dragons. The script's way to the portal can miss: run it again from the same card.
-  The 30 minutes and the music were measured on the pin before (7ed77fc5).
+  On pin fe461d25, `route.py new` and `load` passed again (49.8 VBlanks a second, 0 unknown code, 0 underruns). The 30 minutes were measured
+  on the pin before (7ed77fc5).
 - **Music** (`tools/run/music.py`, then `tools/study/music_level.py`; Artisans, XA file 1 channel 0): what the port hands to the mixer from the
-  disc is -16.5 dB RMS, the same track decoded straight from the disc -16.9 dB. The whole output is -20.1 dB (the game's own volume). Not
-  compared with a console.
+  disc is -16.5 dB RMS, the same track decoded straight from the disc -17.1 dB (pin fe461d25; -16.9 dB before). The whole output is -20.5 dB
+  (the game's own volume). Not compared with a console.
 
 ## Other ports of this game (read 2026-12-26; nothing copied from either)
 
@@ -77,4 +83,10 @@ tools/heavy_lock.sh spyro-route-load tools/run/run.sh build-release tools/run/ro
 tools/heavy_lock.sh spyro-route-exit tools/run/run.sh build-release tools/run/exit_level.py   # Stone Hill, Exit Level, home, save
 tools/heavy_lock.sh spyro-soak tools/run/run.sh build-release tools/run/soak.py 30            # 30 minutes of play
 tools/heavy_lock.sh spyro-route-music tools/run/run.sh build-release tools/run/music.py       # then tools/study/music_level.py
+IR=4x tools/heavy_lock.sh spyro-route-look tools/run/run.sh build-release tools/run/pilot.py look   # Stone Hill: buttons, objects, pictures
+IR=4x PSX_X_DEBUG_PAUSE=1 tools/heavy_lock.sh spyro-route-film tools/run/run.sh build-release tools/run/film.py hero/main-4x
+PSX_X_DEBUG_PAUSE=1 tools/heavy_lock.sh spyro-route-film tools/run/run.sh build-release tools/run/film.py hero/main of=hero/main-4x
 ```
+
+`IR=4x` draws at four times the console's resolution (screen 512 x 256, so pictures of 2048 x 1024, to be shown 4:3).
+`pilot.py` and `film.py` use save states as working tools. The film is 30 seconds in the Artisans home world, played by the script.

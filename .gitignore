@@ -98,3 +98,8 @@ starvation_dump.jsonl
 /remote/
 /saves-test/
 *.sbi
+
+# films, pictures and card copies of the game (game data: never committed)
+/hero/
+/saves-*/
+/remote/
