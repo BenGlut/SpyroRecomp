@@ -17,10 +17,21 @@ fi
 listening() { lsof -nP -iTCP:4377 -sTCP:LISTEN >/dev/null 2>&1; }
 listening && { echo "port 4377 is in use"; exit 1; }
 CUE="$(ls ISO/*.cue | head -1)"; G=""
-# HD_STUDY=1: the option "HD Texture Packs" on with an empty pack, for tex_study.py; the option file is put back at the end.
-MODS="$DIR/mods"; hd_off() { [ -n "${HD_STUDY:-}" ] && [ -f "$MODS/state.toml.before" ] && mv -f "$MODS/state.toml.before" "$MODS/state.toml"; }
-if [ -n "${HD_STUDY:-}" ]; then
-  mkdir -p "$MODS/texture-packs/SCES-01438/replacements"; [ -f "$MODS/state.toml" ] || echo 'format_version = 2' > "$MODS/state.toml"; cp "$MODS/state.toml" "$MODS/state.toml.before"
+# HD_STUDY=1: the option "HD Texture Packs" on with an empty pack, for tex_study.py. HD_PACK=<pack folder made by tools/assets/spyro_hdpack.py>:
+# on, with this pack, for hd_look.py. The option file and the pack folder are put back at the end.
+MODS="$DIR/mods"; PACK="$MODS/texture-packs/SCES-01438"
+hd_off() {
+  [ -f "$MODS/state.toml.before" ] && mv -f "$MODS/state.toml.before" "$MODS/state.toml"
+  [ -n "${HD_PACK:-}" ] && { rm -f "$PACK/config.yaml" "$PACK/replacements"; }
+  return 0
+}
+if [ -n "${HD_STUDY:-}${HD_PACK:-}" ]; then
+  if [ -n "${HD_PACK:-}" ]; then
+    HD_PACK="$(cd "$HD_PACK" && pwd)"; rmdir "$PACK/replacements" 2>/dev/null
+    [ -d "$HD_PACK/replacements" ] && [ ! -e "$PACK/replacements" ] || { echo "no pack in $HD_PACK, or one is there already"; exit 1; }
+    mkdir -p "$PACK"; ln -s "$HD_PACK/replacements" "$PACK/replacements"; ln -sf "$HD_PACK/config.yaml" "$PACK/config.yaml"
+  else mkdir -p "$PACK/replacements"; fi
+  [ -f "$MODS/state.toml" ] || echo 'format_version = 2' > "$MODS/state.toml"; cp "$MODS/state.toml" "$MODS/state.toml.before"
   printf '\n[[package]]\nid = "psx.enhancement.hd-textures"\n\n[[feature]]\npackage_id = "psx.enhancement.hd-textures"\nid = "hd-textures"\nenabled = true\n' >> "$MODS/state.toml"
 fi
 trap '[ -n "$G" ] && { kill $G 2>/dev/null; wait $G 2>/dev/null; }; hd_off' EXIT

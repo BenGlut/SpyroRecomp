@@ -1,0 +1,687 @@
+#!/usr/bin/env python3
+"""dualpass.py: "DualPass HD", one tool for every game. Python 3, standard library only. Contains no game data.
+Pass 1 is Scale2x with a colour tolerance, twice. Pass 2 is the x2 model of Real-ESRGAN on the x2 picture of pass 1.
+
+First half: the two passes on one picture, and the care around the graphics card. Second half, from class Art on: the whole pack. A game's tool
+only reads its disc, and says what it found:
+
+  import dualpass as d
+  def read(source, only, say): return arts, sheets                  # see Art and Tool
+  if __name__ == '__main__': d.run(d.Tool('My Game', 'my_hdpack.py', 1, 'my-texture-replacements', read, __doc__))
+
+Correct a fault HERE, never in a copy: every game takes this file from the framework."""
+import argparse, collections, math, os, re, struct, zlib, hashlib, multiprocessing, platform, shutil, subprocess, sys, tempfile, threading, time, zipfile
+
+def png(path, w, h, rgba):
+    raw = b''.join(b'\0' + rgba[y * w * 4:(y + 1) * w * 4] for y in range(h))
+    def ck(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + ck(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) +
+                           ck(b'IDAT', zlib.compress(raw, 6)) + ck(b'IEND', b''))
+
+def c16(v):
+    if v == 0: return b'\0\0\0\0'
+    r = (v & 31) << 3; g = ((v >> 5) & 31) << 3; b = ((v >> 10) & 31) << 3
+    return bytes((r | r >> 5, g | g >> 5, b | b >> 5, 255))
+
+PAD = 8          # border repeated around a picture for the AI stage, cut off afterwards
+MODEL = 'realesr-animevideov3'
+AI_URL = 'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/'
+AI_ZIP = {       # size, SHA-256
+    'macos': (51817124, 'e0ad05580abfeb25f8d8fb55aaf7bedf552c375b5b4d9bd3c8d59764d2cc333a'),
+    'ubuntu': (46931474, 'e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96'),
+    'windows': (45474481, 'abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d')}
+class NoAI(Exception): pass         # pass 2 cannot run on this computer
+class NoDownload(NoAI): pass        # ... for now: worth another try later
+def scale2x(px, w, h, near):
+    """px: row-major values; near(a, b) true when two values look the same"""
+    out = [0] * (w * h * 4); W = w * 2
+    for y in range(h):
+        r = y * w; up = r - w if y else r; dn = r + w if y < h - 1 else r; o = y * 2 * W
+        for x in range(w):
+            e = px[r + x]; b = px[up + x]; k = px[dn + x]; d = px[r + x - 1] if x else e; f = px[r + x + 1] if x < w - 1 else e
+            e0 = e1 = e2 = e3 = e
+            if b != k and d != f and not near(b, k) and not near(d, f):
+                if near(d, b): e0 = d
+                if near(b, f): e1 = f
+                if near(d, k): e2 = d
+                if near(k, f): e3 = f
+            i = o + x * 2; out[i] = e0; out[i + 1] = e1; out[i + W] = e2; out[i + W + 1] = e3
+    return out
+
+def nearness(colour, tol=3.0):
+    """colour(value) -> 15 bit colour; 0 is transparent and only equal to itself"""
+    memo = {}
+    def lab(v): r, gg, b = v & 31, v >> 5 & 31, v >> 10 & 31; return 0.299 * r + 0.587 * gg + 0.114 * b, r - gg, b - gg
+    def near(a, b):
+        if a == b: return True
+        k = (a, b) if a < b else (b, a); m = memo.get(k)
+        if m is None:
+            p, q = colour(a), colour(b)
+            if (p == 0) != (q == 0): m = False
+            else: p, q = lab(p), lab(q); m = abs(p[0] - q[0]) * 2 + (abs(p[1] - q[1]) + abs(p[2] - q[2])) / 2 <= tol
+            memo[k] = m
+        return m
+    return near
+
+def read_png(path):
+    """8 bit RGB / RGBA, not interlaced -> (w, h, channels, bytes)"""
+    d = open(path, 'rb').read(); p = 8; z = b''
+    while p < len(d):
+        n = struct.unpack_from('>I', d, p)[0]; t = d[p + 4:p + 8]
+        if t == b'IHDR': w, h, bits, kind, _, _, lace = struct.unpack_from('>IIBBBBB', d, p + 8)
+        elif t == b'IDAT': z += d[p + 8:p + 8 + n]
+        p += 12 + n
+    if bits != 8 or kind not in (2, 6) or lace: raise ValueError('unexpected PNG format: ' + path)
+    c = 3 if kind == 2 else 4; s = w * c; raw = zlib.decompress(z); out = bytearray(); prev = bytearray(s)
+    for y in range(h):
+        f = raw[y * (s + 1)]; r = bytearray(raw[y * (s + 1) + 1:(y + 1) * (s + 1)])
+        if f == 1:
+            for i in range(c, s): r[i] = (r[i] + r[i - c]) & 255
+        elif f == 2: r = bytearray([(a + b) & 255 for a, b in zip(r, prev)])
+        elif f == 3:
+            for i in range(s): r[i] = (r[i] + ((r[i - c] if i >= c else 0) + prev[i]) // 2) & 255
+        elif f == 4:
+            for i in range(s):
+                a = r[i - c] if i >= c else 0; b = prev[i]; q = prev[i - c] if i >= c else 0
+                pa = abs(b - q); pb = abs(a - q); pc = abs(a + b - 2 * q)
+                r[i] = (r[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else q)) & 255
+        out += r; prev = r
+    return w, h, c, bytes(out)
+
+SOFT = .8                                             # how far the outline is smoothed, in texels (sigma)
+_soft = [[math.exp(-((n - (k * .25 - .375)) / SOFT) ** 2 / 2) for n in (-2, -1, 0, 1, 2)] for k in range(4)]
+_blocks = {}
+def block(key):
+    """the 4 x 4 pixels of the middle texel of 5 x 5 (25 bits, 1 = drawn): the outline as a smooth line. None: a line or a gap of one texel is near,
+    which this would wipe out"""
+    on = lambda x, y: key >> (y * 5 + x) & 1
+    for y in (1, 2, 3):
+        for x in (1, 2, 3):
+            v = on(x, y)
+            if on(x - 1, y) != v != on(x + 1, y) or on(x, y - 1) != v != on(x, y + 1): return None
+    out = []
+    for wy in _soft:
+        row = [sum(wy[y] * on(x, y) for y in range(5)) for x in range(5)]
+        out.append(bytes(2 * sum(a * b for a, b in zip(wx, row)) > sum(wx) * sum(wy) for wx in _soft))
+    return out
+def smooth(solid, big, w, h):
+    """Scale2x only rounds corners: a line that is nearly upright keeps one step for each texel. Lay a smooth outline over it, in place"""
+    g = [[solid[min(max(y, 0), h - 1) * w + min(max(x, 0), w - 1)] for x in range(-2, w + 2)] for y in range(-2, h + 2)]
+    bits = [[sum(r[x + i] << i for i in range(5)) for x in range(w)] for r in g]; full = (1 << 25) - 1
+    for y in range(h):
+        five = bits[y:y + 5]
+        for x in range(w):
+            key = five[0][x] | five[1][x] << 5 | five[2][x] << 10 | five[3][x] << 15 | five[4][x] << 20
+            if key == 0 or key == full: continue
+            if key not in _blocks: _blocks[key] = block(key)
+            b = _blocks[key]
+            if b:
+                for r in range(4): at = (y * 4 + r) * w * 4 + x * 4; big[at:at + 4] = b[r]
+
+def outline(col, w, h):
+    """one byte for each pixel at x4: 0 empty, 1 drawn, 2 drawn over an empty texel beside a see-through colour (bit 15). The framework reads that
+    bit from the original texel; an empty one has none, so the picture says it there with a transparency of 127."""
+    eq = lambda m, n: m == n; solid = [c != 0 for c in col]
+    if all(solid): return None
+    big = bytearray(scale2x(scale2x(solid, w, h, eq), w * 2, h * 2, eq))
+    smooth(solid, big, w, h)
+    if any(c & 0x8000 for c in col):
+        for i, c in enumerate(col):
+            x, y = i % w, i // w
+            if c or not any(col[r * w + q] & 0x8000 for r in range(max(y - 1, 0), min(y + 2, h)) for q in range(max(x - 1, 0), min(x + 2, w))): continue
+            for r in range(y * 4, y * 4 + 4): at = r * w * 4 + x * 4; big[at:at + 4] = big[at:at + 4].replace(b'\1', b'\2')
+    return big
+
+def backdrop(col, w, h):
+    """The artists smoothed some drawings on a plain background and cut that background out: the texels at the edge are mixtures of the
+    drawing and that colour. Returns the background (15 bit colour), or None when no single colour explains the edge."""
+    if all(col) or len(set(col)) < 3: return None
+    rgb = lambda c: (c & 31, c >> 5 & 31, c >> 10 & 31); far = lambda a, b: sum((p - q) ** 2 for p, q in zip(a, b)) ** .5
+    edge = {(x, y) for y in range(h) for x in range(w) if col[y * w + x] and
+            any(0 <= u < w and 0 <= v < h and not col[v * w + u] for u, v in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))}
+    pairs = []                                        # an edge texel, and the average of the drawing just inside it
+    for x, y in sorted(edge):
+        for r in (1, 2):
+            near = [rgb(col[v * w + u]) for v in range(max(0, y - r), min(h, y + r + 1)) for u in range(max(0, x - r), min(w, x + r + 1))
+                    if col[v * w + u] and (u, v) not in edge]
+            if near: pairs.append((rgb(col[y * w + x]), [sum(c[k] for c in near) / len(near) for k in range(3)])); break
+    n = len(pairs); gaps = [far(e, i) for e, i in pairs]; total = sum(gaps)
+    if n < 12 or total < 1.5 * n or sum(d > 2 for d in gaps) < .55 * n: return None
+    best = None
+    for c in sorted({(0, 0, 0), (31, 31, 31)} | {e for e, _ in pairs}):
+        left = 0                                      # what remains when each edge texel is moved to the nearest mixture of its inside and c
+        for e, i in pairs:
+            v = [q - p for p, q in zip(i, c)]; m = sum(a * a for a in v)
+            t = min(max(sum((a - b) * q for a, b, q in zip(e, i, v)) / m, 0), 1) if m else 0
+            left += far(e, [p + t * q for p, q in zip(i, v)])
+        if best is None or left < best[0]: best = left, c
+    if best[0] > .4 * total: return None
+    return best[1][0] | best[1][1] << 5 | best[1][2] << 10 or 0x8000
+
+def fill(col, w, h):
+    """give transparent texels a colour, so that the model does not draw a dark or dashed outline: the background that the drawing was
+    smoothed on, else the colour of the nearest opaque texel"""
+    back = backdrop(col, w, h)
+    if back: return [c or back for c in col]
+    have = [c != 0 for c in col]; todo = [i for i, a in enumerate(have) if not a]
+    for _ in range(2 * PAD):
+        new = []; rest = []
+        for i in todo:
+            x, y = i % w, i // w
+            for j, ok in ((i - 1, x > 0), (i + 1, x < w - 1), (i - w, y > 0), (i + w, y < h - 1)):
+                if ok and have[j]: new.append((i, col[j])); break
+            else: rest.append(i)
+        for i, c in new: col[i] = c; have[i] = True
+        todo = rest
+        if not new: break
+    return col
+
+def means(ch, stride, at, w, h, cell):
+    """the average colour of every cell x cell square of a w x h picture, in three planes"""
+    out = {}
+    for y in range(0, h, cell):
+        for x in range(0, w, cell):
+            cw, n = min(cell, w - x), min(cell, h - y)
+            out[x // cell, y // cell] = [sum(sum(p[at + r * stride + x:at + r * stride + x + cw]) for r in range(y, y + n)) / (cw * n) for p in ch]
+    return out
+
+SHIFT = [bytes([min(max(v + d, 0), 255) for v in range(256)]) for d in range(-64, 65)]
+def keep_colour(b, stride, at, w, h, want):
+    """the model moves flat colours by a few levels, which shows where two tiles meet: give every 16 x 16 texel square its average
+    colour back. The correction changes smoothly from one square to the next (steps of 4 texels)."""
+    off = {c: [p - q for p, q in zip(want[c], m)] for c, m in means(b, stride, at, w, h, 64).items()}
+    for (cx, cy), o in off.items():
+        for sy in range(4):
+            for sx in range(4):
+                x, y = cx * 64 + sx * 16, cy * 64 + sy * 16; cw, n = min(16, w - x), min(16, h - y)
+                if cw <= 0 or n <= 0: continue
+                fx, fy = (sx - 1.5) / 4, (sy - 1.5) / 4; dx, dy = (1 if fx > 0 else -1), (1 if fy > 0 else -1); fx, fy = abs(fx), abs(fy)
+                p, q, r = off.get((cx + dx, cy), o), off.get((cx, cy + dy), o), off.get((cx + dx, cy + dy), o)
+                for k in range(3):
+                    d = round((o[k] * (1 - fx) + p[k] * fx) * (1 - fy) + (q[k] * (1 - fx) + r[k] * fx) * fy)
+                    if not d: continue
+                    t = SHIFT[min(max(d, -64), 64) + 64]; m = b[k]
+                    for i in range(at + y * stride + x, at + (y + n) * stride + x, stride): m[i:i + cw] = m[i:i + cw].translate(t)
+
+DAMAGED = {16: 55, 8: 70}     # largest average difference (8 bit levels) in a square of so many pixels of src: 8 x 8 and 4 x 4 texels
+def damaged(b, W, src, pad=2 * PAD, see=None):
+    """true when the model's picture does not look like the picture it was given. Some graphics cards return noise or stripes for a part
+    of a picture and report no error. Every pixel is compared with the one it was made from, by squares. Measured on the finished
+    pictures of two games: good ones stay under 49 in squares of 8 x 8 texels and under 65 in squares of 4 x 4, where a few thin lines
+    weigh more; noise starts at 62 in the large ones. The small squares find a damaged patch that a large one hides in its average.
+    see: the source pixels that count (the others are transparent)"""
+    sw, sh, sc, sb = src; large = {}
+    for y0 in range(pad, sh - pad, 8):
+        for x0 in range(pad, sw - pad, 8):
+            err = n = 0; full = xs = range(x0, min(x0 + 8, sw - pad))
+            for y in range(y0, min(y0 + 8, sh - pad)):
+                q = y * sw * sc; r = y * 2 * W
+                if see: xs = [x for x in full if see[y * sw + x]]
+                for k in range(3):
+                    p = b[k]
+                    for x in xs:
+                        i = r + x * 2; v = sb[q + x * sc + k]; err += abs(p[i] - v) + abs(p[i + 1] - v) + abs(p[i + W] - v) + abs(p[i + W + 1] - v)
+                n += len(xs)
+            if n >= 16 and err > DAMAGED[8] * 12 * n: return True
+            at = (x0 - pad) // 16, (y0 - pad) // 16; e, m = large.get(at, (0, 0)); large[at] = e + err, m + n
+    return any(m >= 16 and e > DAMAGED[16] * 12 * m for e, m in large.values())
+
+class Report:
+    """progress on the terminal, or one "@fraction text" line at a time for the launcher (--launcher), which closes our stdin to cancel"""
+    def __init__(self, launcher):
+        self.launcher, self.t0, self.last, self.stop, self.card = launcher, time.time(), 0, False, None
+        if launcher:
+            self.cancel_fd = 0
+            if os.name == 'nt':
+                # A pending read on the launcher's pipe can stall Windows workers at startup.
+                # Keep the pipe for cancellation and let workers inherit NUL as stdin.
+                self.cancel_fd = os.dup(0)
+                with open(os.devnull, 'rb') as devnull:
+                    os.dup2(devnull.fileno(), 0)
+            threading.Thread(target=self.watch, daemon=True).start()
+    def watch(self):
+        while os.read(self.cancel_fd, 64): pass
+        self.stop = True
+    def check(self):
+        if self.stop: raise KeyboardInterrupt
+    def __call__(self, part, text, first=False):
+        self.check()
+        if self.launcher and (first or time.time() - self.last > .25):
+            self.last = time.time(); print('@%.3f %s' % (part, text), flush=True)
+        elif first: print('%4d s  %s' % (time.time() - self.t0, text), flush=True)
+    def pool(self, it, n, a, b, text):
+        """results of an imap, with progress from a to b"""
+        self(a, text, True); out = []
+        while True:
+            try: out.append(it.next(timeout=.3))
+            except StopIteration: return out
+            except multiprocessing.TimeoutError: pass
+            self(a + (b - a) * len(out) / max(n, 1), '%s: %d of %d' % (text, len(out), n))
+    def run(self, cmd, state, stop=None, **kw):
+        """run a program, calling state() while it works; it never outlives us, and ends at once when it prints the words stop"""
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), **kw)
+        said = []
+        def listen():
+            for line in p.stderr:
+                said.append(line)
+                if stop and stop in line and p.poll() is None: p.kill()
+        t = threading.Thread(target=listen, daemon=True); t.start()
+        try:
+            while p.poll() is None: state(); time.sleep(.2)
+        finally:
+            if p.poll() is None: p.kill(); p.wait()
+        t.join(5); return p.returncode, b''.join(said).decode(errors='replace')
+
+def find_ai(folder):
+    exe = next((os.path.join(os.path.abspath(folder), n) for n in ('realesrgan-ncnn-vulkan', 'realesrgan-ncnn-vulkan.exe') if os.path.isfile(os.path.join(folder, n))), None)
+    return exe if exe and all(os.path.isfile(os.path.join(folder, 'models', MODEL + '-x2' + e)) for e in ('.bin', '.param')) else None
+
+def get_ai(cache, say):
+    """Real-ESRGAN from its own release page, checked, kept in cache for the next time"""
+    folder = os.path.join(cache, 'realesrgan-ncnn-vulkan-20220424'); exe = find_ai(folder)
+    if exe: return exe
+    kind = {'Darwin': 'macos', 'Linux': 'ubuntu', 'Windows': 'windows'}.get(platform.system())
+    if kind not in AI_ZIP or (kind == 'ubuntu' and platform.machine() not in ('x86_64', 'AMD64')): raise NoAI('Real-ESRGAN has no download for this system')
+    size, digest = AI_ZIP[kind]; url = AI_URL + 'realesrgan-ncnn-vulkan-20220424-%s.zip' % kind; os.makedirs(cache, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='download-', dir=cache) as tmp:
+        z = os.path.join(tmp, 'ai.zip'); text = 'Downloading Real-ESRGAN (%d MB, once)' % round(size / 1e6)
+        have = lambda: os.path.getsize(z) if os.path.exists(z) else 0
+        say(0, text, True)
+        if not shutil.which('curl'): raise NoDownload('curl is needed to download Real-ESRGAN')
+        code, err = say.run(['curl', '-fsSL', '--retry', '2', '--connect-timeout', '20', '--speed-limit', '1000', '--speed-time', '30', '-o', z, url], lambda: say(.1 * have() / size, text))
+        if code: raise NoDownload('Real-ESRGAN could not be downloaded: ' + err.strip())
+        with open(z, 'rb') as f: ok = hashlib.sha256(f.read()).hexdigest() == digest
+        if not ok: raise NoDownload('the Real-ESRGAN download is damaged')
+        new = os.path.join(tmp, 'new'); os.makedirs(os.path.join(new, 'models'))
+        with zipfile.ZipFile(z) as a:
+            for n in a.namelist():
+                b = os.path.basename(n)
+                if b.startswith(MODEL + '-x2.'): to = os.path.join(new, 'models', b)
+                elif b.startswith(('realesrgan-ncnn-vulkan', 'README', 'LICENSE')) or b.lower().endswith('.dll'): to = os.path.join(new, b)
+                else: continue
+                with open(to, 'wb') as f: f.write(a.read(n))
+        exe = find_ai(new)
+        if not exe: raise NoAI('unexpected content in the Real-ESRGAN download')
+        os.chmod(exe, 0o755); shutil.rmtree(folder, ignore_errors=True); os.rename(new, folder)
+    return find_ai(folder)
+
+LOST = b'failed -4'          # what Real-ESRGAN prints when the graphics card stopped (VK_ERROR_DEVICE_LOST); it then returns noise and still ends with 0
+SECOND = re.compile(r'Intel(?!.* Arc\(TM\) [AB]\d)|Radeon(\(TM\))?( Vega \d+| \d+M)? Graphics|llvmpipe|SwiftShader|Microsoft', re.I)     # chips that help a real card
+def last(code, text): return next((v.strip()[-200:] for v in reversed(text.split('\n')) if v.strip()), 'it stopped with code %d and no message' % code)
+
+def ask_ai(exe, card, src, dst, say, state):
+    return say.run([exe, '-i', os.path.abspath(src), '-o', os.path.abspath(dst), '-n', MODEL, '-s', '2', '-f', 'png'] + (['-g', str(card)] if card is not None else []),
+                   state, LOST, cwd=os.path.dirname(exe))
+
+def cards(exe, say, tmp):
+    """the graphics cards that Real-ESRGAN finds, [(number, name)], real cards first; [] when it names none. It is given nothing to do."""
+    src, dst = (os.path.join(tmp, d) for d in ('none', 'none-out')); os.makedirs(src, exist_ok=True); os.makedirs(dst, exist_ok=True)
+    text = ask_ai(exe, None, src, dst, say, lambda: None)[1]
+    found = dict((int(n), name) for n, name in re.findall(r'^\[(\d+) (.+?)\]\s+queueC', text, re.M))
+    return sorted(found.items(), key=lambda c: (bool(SECOND.search(c[1])), c[0]))
+
+def try_card(exe, card, say, tmp):
+    """one small made-up picture first: a card that fails can blank the player's screen, so it must not get thousands. -> None, or what is wrong"""
+    src, dst = (os.path.join(tmp, 'try-%s' % d) for d in ('src', 'dst'))
+    for d in (src, dst): shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    n = 288; b = bytearray()
+    for y in range(n):
+        for x in range(n):
+            ring = ((x - 144) ** 2 + (y - 144) ** 2) // 1600
+            b += bytes((230, 60, 40) if ring % 3 == 1 else (40 + x // 3, 170 - y // 4, 90) if ring % 3 else (30, 60, 100 + y // 3)) + b'\xff'
+    png(os.path.join(src, 'test.png'), n, n, bytes(b)); out = os.path.join(dst, 'test.png')
+    code, err = ask_ai(exe, card, src, dst, say, lambda: say.check())
+    if LOST.decode() in err: return 'the graphics card stopped (Vulkan error -4)'
+    if code or not os.path.exists(out): return 'Real-ESRGAN failed: ' + last(code, err)
+    try: W, H, c, p = read_png(out)
+    except (OSError, ValueError, zlib.error, struct.error): return 'the test picture cannot be read'
+    return 'the test picture came back damaged' if (W, H) != (n * 2, n * 2) or damaged([p[k::c] for k in range(3)], W, (n, n, 4, bytes(b))) else None
+
+
+# ---- the pack -------------------------------------------------------------------------------------------------------------------------------
+PAGE = 1024      # the AI works on pages of this size, filled with drawings
+REACH = 12       # lines of a neighbour that both passes see around a drawing
+crc_words = lambda p: zlib.crc32(struct.pack('<%dH' % len(p), *p))
+
+class Art:
+    """a drawing: w, h, its palette indices (row-major), its palette (15 bit colours).
+    around: what lies beside it in the game, so that both passes go on over the joint. None = its border is repeated. Four sides (left, right, top,
+    bottom), each None or a list of lines of colours, the nearest first. Or all the colours of the drawing with its surroundings, m texels wide.
+    small: too few dots for the AI, pass 1 only. flat: give every part its average colour back after the AI (not for tiles: it shows the joints).
+    line: a function(art) that draws the outline in its own way, as outline() cut into rows; None = the usual one. more: free, for the game's tool"""
+    def __init__(self, w, h, px, pal, around=None, m=0, small=False, flat=True, line=None, more=None):
+        self.w, self.h, self.px, self.pal, self.around, self.m, self.small, self.flat, self.line, self.more = w, h, px, pal, around, m, small, flat, line, more
+
+class Tool:
+    """name, file: of the game and of its tool. version: raise it when the pictures change, the launcher then makes the pack again. images: folder in
+    the pack. read(source, only, say) -> (arts, sheets); it raises OSError or ValueError with a sentence for the player when the disc is not right.
+    sheets: {CRC-32 of what the game uploads: dict(w, h, data = the bytes, w in 16 bit words,
+      put = {(mode, palette): {(x, y, w, h): number of the art}}, mode 0: 16 colours, 1: 256,
+      index = (mode, {place: number}): the picture that follows every palette, or None,
+      away = {mode: bytes}: see other_kind(); optional)}
+    only: (option, help) to make a part of the pack, for a test. blend(arts, hd, say, pool, p0, p1): last touch on the AI's pictures, in place.
+    shades: 256 bytes, the levels that the AI's pictures keep: fewer take less memory in the game. few: fewer arts than this = not this game
+    config: for an engine pack with one picture a texture (replacements/texupload-...): the text of its config.yaml. sheets is then a list of
+      (file name, number of the art, palette or None for the art's own, see-through): several names may take one art, each with its palette (see texture() and holes())"""
+    def __init__(self, name, file, version, images, read, doc='', only=None, blend=None, shades=None, few=1, config=None):
+        self.name, self.file, self.version, self.images, self.read, self.doc, self.only, self.blend, self.shades, self.few = name, file, version, images, read, doc, only, blend, shades, few
+        self.short, self.config = file.split('_')[0], config
+        self.made, self.ours = ('Hashes.ini', r'[0-9a-f]{8}-([0-9a-f]{8}|index)\.png') if config is None else ('made.txt', r'texupload-.*\.png')
+
+def edge(a):
+    """texels around a drawing"""
+    return a.m if a.m else REACH if a.around and any(a.around) else PAD
+
+def wide(a):
+    """the colours of a drawing with its surroundings: the neighbours where there are some, else its border repeated"""
+    if a.m: return list(a.around)
+    e = edge(a); w, h = a.w, a.h; col = [a.pal[i] for i in a.px]; left, right, top, bottom = a.around or (None,) * 4; out = []; clamp = lambda v, n: min(max(v, 0), n - 1)
+    for y in range(-e, h + e):
+        r = clamp(y, h)
+        if y < 0 and top: mid = top[-1 - y]
+        elif y >= h and bottom: mid = bottom[y - h]
+        else: mid = col[r * w:(r + 1) * w]
+        out += [left[k][r] for k in range(e - 1, -1, -1)] if left and 0 <= y < h else [mid[0]] * e
+        out += mid; out += [right[k][r] for k in range(e)] if right and 0 <= y < h else [mid[-1]] * e
+    return out
+
+def inside(big, W, a, n, step=1):
+    """cut the border off a picture n times larger -> rows"""
+    e = edge(a); return [big[(y * W + e * n) * step:(y * W + (e + a.w) * n) * step] for y in range(e * n, (e + a.h) * n)]
+
+def plain(a):
+    """pass 1, x4 -> rows of palette indices"""
+    e = edge(a); W, H = a.w + 2 * e, a.h + 2 * e; pal = a.pal
+    # a value is an index of the palette, or 1000 + a colour of a neighbour
+    val = [1000 + c for c in wide(a)]; xs = [min(max(x, 0), a.w - 1) for x in range(-e, a.w + e)]; own_side = lambda s: not a.m and not (a.around and a.around[s])
+    side = [own_side(s) for s in range(4)]
+    for y in range(-e, a.h + e):
+        for x in range(-e, a.w + e):
+            if (0 <= x < a.w or side[x >= a.w]) and (0 <= y < a.h or side[2 + (y >= a.h)]): val[(y + e) * W + x + e] = a.px[min(max(y, 0), a.h - 1) * a.w + xs[x + e]]
+    near = nearness(lambda v: v - 1000 if v >= 1000 else pal[v]); big = scale2x(scale2x(val, W, H, near), W * 2, H * 2, near); memo = {}
+    def own(v):                                       # a neighbour's colour that came in: the nearest one of this palette
+        if v < 1000: return v
+        if v not in memo:
+            c = v - 1000; f = lambda q: (q & 31, q >> 5 & 31, q >> 10 & 31); r = f(c)
+            memo[v] = min(set(a.px), key=lambda i: ((pal[i] == 0) != (c == 0), sum((p - q) ** 2 for p, q in zip(f(pal[i]), r))))
+        return memo[v]
+    return [bytes(map(own, r)) for r in inside(big, W * 4, a, 4)]
+
+def before(a):
+    """pass 1 at x2 on the padded colours -> RGB rows for a page of the AI"""
+    e = edge(a); W, H = a.w + 2 * e, a.h + 2 * e; big = scale2x(fill(wide(a), W, H), W, H, nearness(lambda v: v)); tab = {v: c16(v)[:3] for v in set(big)}
+    return [b''.join([tab[v] for v in big[y * W * 2:(y + 1) * W * 2]]) for y in range(H * 2)]
+
+def after(job):
+    """the AI's picture of one drawing, padded, RGB x4 -> RGBA rows, with its average colours and a sharp transparency"""
+    a, rgb = job; e = edge(a); W, H = a.w + 2 * e, a.h + 2 * e; b = [bytearray(rgb[k::3]) for k in range(3)]; col = wide(a); look = [c16(v) for v in fill(list(col), W, H)]
+    look = [v for r in inside(look, W, a, 1) for v in r]; o = e * 4
+    if a.flat: keep_colour(b, W * 4, o * W * 4 + o, a.w * 4, a.h * 4, means([bytes([v[k] for v in look]) for k in range(3)], a.w, 0, a.w, a.h, 16))
+    if a.line: draw = a.line(a)
+    else: draw = outline(col, W, H); draw = draw and inside(draw, W * 4, a, 4)
+    rows = []
+    for y in range(a.h * 4):
+        r = bytearray(b'\xff' * (a.w * 16)); s = (y + o) * W * 4 + o
+        for k in range(3): r[k::4] = b[k][s:s + a.w * 4]
+        if draw:
+            for x, v in enumerate(draw[y]):
+                if not v: r[x * 4:x * 4 + 4] = b'\0\0\0\0'
+                elif v == 2: r[x * 4 + 3] = 127     # see-through, over a texel that is empty on the disc
+        rows.append(bytes(r))
+    return rows
+
+def pages(arts):
+    """place every padded drawing on pages, x2 -> [[(number, x, y)]]"""
+    out = []; x = y = row = 0; now = []
+    for n in sorted((n for n in range(len(arts)) if not arts[n].small), key=lambda n: (-arts[n].h - 2 * edge(arts[n]), -arts[n].w)):
+        w, h = (arts[n].w + 2 * edge(arts[n])) * 2, (arts[n].h + 2 * edge(arts[n])) * 2
+        if w > PAGE or h > PAGE: raise ValueError('a drawing of %d x %d is larger than a page' % (arts[n].w, arts[n].h))
+        if x + w > PAGE: x = 0; y += row; row = 0
+        if y + h > PAGE: out.append(now); now = []; x = y = row = 0
+        now.append((n, x, y)); x += w; row = max(row, h)
+    return out + [now] if now else out
+
+def write_page(job):
+    path, items = job; b = bytearray(b'\x80\x80\x80\xff' * (PAGE * PAGE))
+    for a, x, y in items:
+        w = (a.w + 2 * edge(a)) * 2
+        for r, row in enumerate(before(a)):
+            s = ((y + r) * PAGE + x) * 4
+            for k in range(3): b[s + k:s + k + w * 4:4] = row[k::3]
+    png(path, PAGE, PAGE, bytes(b)); return 1
+
+def read_page(job):
+    """-> [(number, RGBA rows or None when the card returned a damaged picture)]"""
+    src, dst, items = job; W, H, c, b = read_png(dst); sw, sh, sc, sb = read_png(src); out = []
+    if (W, H) != (PAGE * 2, PAGE * 2): raise ValueError('unexpected size: ' + dst)
+    for n, a, x, y in items:
+        w, h = (a.w + 2 * edge(a)) * 2, (a.h + 2 * edge(a)) * 2
+        cut = lambda d, S, c, m: b''.join(d[((y * m + r) * S + x * m) * c:((y * m + r) * S + (x + w) * m) * c] for r in range(h * m))
+        big, small = cut(b, W, c, 2), cut(sb, sw, sc, 1)
+        if c == 4: big = b''.join(big[i:i + 3] for i in range(0, len(big), 4))
+        out.append((n, None if damaged([big[k::3] for k in range(3)], w * 2, (w, h, sc, small), 2 * edge(a)) else after((a, big))))
+    return out
+
+def other_kind(w, h, mode, kinds, near=None):
+    """for a sheet's away: 1 for each texel that only drawings of the other kind (16 or 256 colours) use, by the game's own tables. Read in this kind
+    it is noise. A texel that both kinds use, or that no table names, stays 0. kinds: (places of 16 colours, of 256); near: the same, to keep"""
+    W = w * (2 if mode else 4); m = bytearray(W * h)
+    def mark(places, v):
+        for x, y, pw, ph in places:
+            for r in range(y, y + ph): m[r * W + x:r * W + x + pw] = v * pw
+    mark([((x + 1) // 2, y, (x + pw) // 2 - (x + 1) // 2, ph) if mode else (x * 2, y, pw * 2, ph) for x, y, pw, ph in kinds[1 - mode]], b'\1')
+    mark((near or kinds)[mode], b'\0'); return bytes(m)
+
+def opposite(col, w, h):
+    """(across, down): do two opposite edges of a texture join? The game then repeats it, and both passes must go on over the joint"""
+    def join(line, inward, other):
+        def diff(a, b):
+            d = [sum(abs((p >> s & 31) - (q >> s & 31)) for s in (0, 5, 10)) * 8 / 3 for p, q in zip(a, b) if p and q]
+            return sum(d) / len(d) if len(d) * 2 >= len(a) else None
+        E = [col[y * w + x] for x, y in line]
+        if sum(v == 0 for v in E) * 2 > len(E): return False
+        g = diff(E, [col[(y + inward[1]) * w + x + inward[0]] for x, y in line]); o = diff(E, [col[(y + other[1]) * w + x + other[0]] for x, y in line])
+        return o is not None and o <= max(1.3 * (g or 0), 10)
+    if col.count(0) * 10 > w * h: return False, False
+    return w >= 8 and join([(0, y) for y in range(h)], (1, 0), (w - 1, 0)), h >= 8 and join([(x, 0) for x in range(w)], (0, 1), (0, h - 1))
+
+def solid(a): return None
+def around(w, h, across, down): return [y % h if down else min(max(y, 0), h - 1) for y in range(-PAD, h + PAD)], [x % w if across else min(max(x, 0), w - 1) for x in range(-PAD, w + PAD)]
+def texture(w, h, px, pal):
+    """the Art of a texture that stands alone: wrapped where it repeats, its holes filled for the AI, its outline kept apart in more"""
+    px = tuple(px); col = [pal[i] for i in px]; joins = opposite(col, w, h); iy, ix = around(w, h, *joins)
+    return Art(w, h, px, pal, [v or 0x8000 for v in (lambda f: [f[y * w + x] for y in iy for x in ix])(filled(col, w, h))], PAD, line=solid, more=joins)
+def filled(col, w, h): return fill(list(col), w, h) if col.count(0) not in (0, w * h) else col
+def holes(px, pal):
+    """which of its entries are empty: two palettes may share an art only when this is the same for both"""
+    return tuple(i for i in sorted(set(px)) if not pal[i])
+
+def texture_1(job):
+    """pass 1 of a texture, one picture for each of its names -> for each, the alpha of its dots"""
+    a, out, names = job; w, h = a.w, a.h; W, H = w + 2 * PAD, h + 2 * PAD; iy, ix = around(w, h, *a.more); col = [a.pal[i] for i in a.px]; pad = lambda t: [t[y * w + x] for y in iy for x in ix]
+    # a value is an entry of the palette, or 256 + the place of a hole: what fills it is not a colour of the palette, and follows each palette
+    full = filled(col, w, h); near = nearness(lambda v: a.pal[v] if v < 256 else full[v - 256])
+    big = scale2x(scale2x(pad([i if c else 256 + n for n, (i, c) in enumerate(zip(a.px, col))]), W, H, near), W * 2, H * 2, near); big = [v for r in inside(big, W * 4, a, 4) for v in r]
+    used = sorted(set(big)); few = len(used) <= 256; line = outline(pad(col), W, H); line = line and [m for r in inside(line, W * 4, a, 4) for m in r]; alphas = []
+    if few: at = {v: n for n, v in enumerate(used)}; big = bytes([at[v] for v in big]); draw = lambda t: big.translate(bytes([t[v] for v in used]).ljust(256, b'\0'))
+    else: draw = lambda t: bytes([t[v] for v in big])
+    for name, pal, semi in names:
+        look = pal or a.pal; full = filled([look[i] for i in a.px], w, h); tab = {v: look[v] if v < 256 else full[v - 256] for v in used}; alpha = draw({v: 143 if semi and c & 0x8000 else 255 for v, c in tab.items()})
+        if line: alpha = bytes([0 if not m else 127 if semi and m == 2 else v for m, v in zip(line, alpha)])
+        rgba = bytearray(len(big) * 4); rgba[3::4] = alpha; rgb = {v: c16(c or 0x8000) for v, c in tab.items()}
+        for k in range(3): rgba[k::4] = draw({v: c[k] for v, c in rgb.items()})
+        write_texture(os.path.join(out, name), a, rgba); alphas.append(zlib.compress(alpha, 1))
+    return alphas
+
+def write_texture(path, a, rgba):
+    """a dot that is not seen is black: the engine blends its colour in at the edge"""
+    alpha = rgba[3::4]
+    if 0 in alpha:
+        mask = alpha.translate(b'\0' + b'\1' * 255)
+        for k in range(3): rgba[k::4] = bytes(map(int.__mul__, rgba[k::4], mask))
+    png(path, a.w * 4, a.h * 4, bytes(rgba))
+
+def follow(a, pal):
+    """the same texture in another palette (a fade, a light): -> for each channel 256 levels that turn one into the other, or None when a straight line
+    does not do it within 10 levels: such a texture keeps pass 1 in that palette"""
+    use = collections.Counter(a.px); pair = [(c16(a.pal[i] or 0x8000), c16(pal[i] or 0x8000), n) for i, n in use.items() if a.pal[i] and pal[i]]; out = []
+    for k in range(3):
+        n = sum(m for *_, m in pair) or 1; x = sum(p[k] * m for p, _, m in pair) / n; y = sum(q[k] * m for _, q, m in pair) / n
+        v = sum((p[k] - x) ** 2 * m for p, _, m in pair); f = sum((p[k] - x) * (q[k] - y) * m for p, q, m in pair) / v if v else 0
+        if any(abs(y + f * (p[k] - x) - q[k]) > 10 for p, q, _ in pair): return None
+        out.append(bytes(min(max(round(y + f * (c - x)), 0), 255) for c in range(256)))
+    return out
+
+def texture_2(job):
+    """pass 2 of a texture in each of its palettes -> how many pictures were written"""
+    a, out, names, alphas, rows, shades = job; b = b''.join(rows); n = 0
+    for (name, pal, _), alpha in zip(names, alphas):
+        level = [None] * 3 if pal is None or pal == a.pal else follow(a, pal)
+        if level is None: continue
+        rgba = bytearray(b); rgba[3::4] = zlib.decompress(alpha)
+        for k in range(3):
+            if level[k]: rgba[k::4] = rgba[k::4].translate(level[k])
+            if shades: rgba[k::4] = rgba[k::4].translate(shades)
+        write_texture(os.path.join(out, name), a, rgba); n += 1
+    return n
+
+NOTHING = b'\0' * 16
+def write_sheet(job):
+    """one picture of a sheet: base = the sheet with square texels, then the drawings, the largest last. The places in away stay empty"""
+    path, w, h, data, mode, pal, put, away = job; tw = w * (2 if mode else 4); W = tw * 4
+    px = data if mode else bytes(v for b in data for v in (b & 15, b >> 4)); size = 1 if pal is None else 4; tab = None if pal is None else [c16(c) for c in pal]; rows = []
+    for y in range(h):
+        r = px[y * tw:(y + 1) * tw]
+        if tab is None: r = b''.join([bytes((v,)) * 4 for v in r])
+        elif away: r = b''.join([NOTHING if o else tab[v] * 4 for v, o in zip(r, away[y * tw:(y + 1) * tw])])
+        else: r = b''.join([tab[v] * 4 for v in r])
+        rows += [bytearray(r) for _ in range(4)]
+    for (x, y, aw, ah), art in sorted(put, key=lambda p: p[0][2] * p[0][3]):
+        for r, row in enumerate(art): rows[y * 4 + r][x * 4 * size:(x + aw) * 4 * size] = row
+    b = b''.join(rows)
+    if pal is None: v = bytearray(b'\0\0\0\xff' * len(b)); v[::4] = b; b = bytes(v)
+    png(path, W, h * 4, b); return 1
+
+def dyed(rows, pal): tab = [c16(c) for c in pal]; return [b''.join([tab[v] for v in r]) for r in rows]
+def sheet_job(out, crc, s, mode, pal, put): return os.path.join(out, '%08x-%s.png' % (crc, 'index' if pal is None else '%08x' % crc_words(pal))), s['w'], s['h'], s['data'], mode, pal, put, pal and s.get('away', {}).get(mode)
+
+def pack_1(arts, sheets, out, say, pool, p0, p1):
+    """the index pictures, and one picture for each palette that no index picture serves -> the drawings, as rows of palette indices.
+    One picture a texture: the pictures -> for each art, (its names, their alphas)"""
+    if isinstance(sheets, list):
+        names = [[] for _ in arts]
+        for name, n, pal, semi in sheets: names[n].append((name, pal, semi))
+        return list(zip(names, say.pool(pool.imap(texture_1, [(a, out, m) for a, m in zip(arts, names)]), len(arts), p0, p1, 'Pass 1: clean-up')))
+    rows = say.pool(pool.imap(plain, arts), len(arts), p0, p0 + (p1 - p0) * .8, 'Pass 1: clean-up'); jobs = []
+    for crc, s in sheets.items():
+        index = s.get('index')
+        if index: jobs.append(sheet_job(out, crc, s, index[0], None, [(k, rows[n]) for k, n in index[1].items()]))
+        jobs += [sheet_job(out, crc, s, m, pal, [(k, dyed(rows[n], pal)) for k, n in put.items()]) for (m, pal), put in s['put'].items() if not index or m != index[0]]
+    say.pool(pool.imap_unordered(write_sheet, jobs), len(jobs), p0 + (p1 - p0) * .8, p1, 'Pass 1: pictures'); return rows
+
+def pack_2(tool, exe, arts, sheets, rows, out, say, tmp, pool, p0, p1, p2, gpu=None):
+    """-> (pictures, damaged drawings, what failed or None, note or None)"""
+    src = os.path.join(tmp, 'src'); os.makedirs(src); page = pages(arts); name = lambda i: '%04d.png' % i
+    n = len(say.pool(pool.imap_unordered(write_page, [(os.path.join(src, name(i)), [(arts[k], x, y) for k, x, y in p]) for i, p in enumerate(page)]), len(page), p0, p1, 'Preparing pass 2'))
+    say(p1, 'Pass 2: testing the graphics card', True); found = cards(exe, say, tmp); what = []
+    if gpu is not None: todo = [(gpu, dict(found).get(gpu, 'graphics card %d' % gpu))]
+    else: todo = found[:1] + [c for c in found if c[1] != found[0][1]][:1] or [(None, 'the graphics card')]
+    for turn, (card, title) in enumerate(todo):
+        if turn: say(p1, 'Pass 2: testing ' + title, True)
+        dst = os.path.join(tmp, 'dst-%d' % turn); os.makedirs(dst); why = try_card(exe, card, say, tmp); hd = {}
+        if not why:
+            done = lambda: len(os.listdir(dst)); say(p1, 'Pass 2: AI', True)
+            code, err = ask_ai(exe, card, src, dst, say, lambda: say(p1 + (p2 - p1) * done() / n, 'Pass 2: AI: %d of %d' % (done(), n)))
+            if LOST.decode() in err: why = 'the graphics card stopped (Vulkan error -4) after %d of %d pictures' % (done(), n)
+            elif code or done() != n: why = 'Real-ESRGAN failed (%d of %d pictures): %s' % (done(), n, last(code, err))
+            else:
+                for part in say.pool(pool.imap_unordered(read_page, [(os.path.join(src, name(i)), os.path.join(dst, name(i)), [(k, arts[k], x, y) for k, x, y in p]) for i, p in enumerate(page)]), n, p2, p2 + (.95 - p2) * .6, 'Finishing'): hd.update(part)
+                bad = sum(v is None for v in hd.values())
+                if bad * 20 > max(len(arts), 20): why = 'the graphics card returned damaged pictures (%d of %d)' % (bad, len(arts))
+        if not why: break
+        what.append((title, why)); print('pass 2 on %s: %s' % (title, why), file=sys.stderr, flush=True)
+    else: return 0, 0, '. '.join('%s: %s' % w for w in what) + '. Pass 2 needs a graphics card with Vulkan or Metal', None
+    if tool.blend: tool.blend(arts, hd, say, pool, p2 + (.95 - p2) * .6, p2 + (.95 - p2) * .7)
+    note = '%s was used, because %s failed: %s' % (title, what[0][0], what[0][1]) if what else None
+    if isinstance(sheets, list):
+        jobs = ((arts[k], out, *rows[k], hd[k], tool.shades) for k in hd if hd[k]); total = sum(v is not None for v in hd.values())
+        made = say.pool(pool.imap_unordered(texture_2, jobs), total, p2 + (.95 - p2) * .7, .98, 'Pass 2: pictures'); say.card = title; return sum(made), bad, None, note
+    def art(k, pal):
+        if hd.get(k): return [r.translate(tool.shades) for r in hd[k]] if tool.shades else hd[k]
+        return dyed(rows[k], pal)
+    jobs = (sheet_job(out, crc, s, m, pal, [(k, art(q, pal)) for k, q in put.items()]) for crc, s in sheets.items() for (m, pal), put in s['put'].items())
+    total = sum(len(s['put']) for s in sheets.values()); say.pool(pool.imap_unordered(write_sheet, jobs), total, p2 + (.95 - p2) * .7, .98, 'Pass 2: pictures'); say.card = title
+    return total, bad, None, note
+
+def head(tool, out):
+    try:
+        with open(os.path.join(out, tool.made), encoding='utf-8', errors='replace') as f: return f.read(400)
+    except OSError: return ''
+def is_ours(tool, out): return 'made by ' + tool.file in head(tool, out)
+def info(tool, out):
+    """(version, passes) of a pack that this tool made, else (0, 0)"""
+    m = re.search(r'version=(\d+) passes=(\d)', head(tool, out)); return (int(m[1]), int(m[2])) if m and is_ours(tool, out) else (0, 0)
+def untouched(tool, folder):
+    """true when the pack is as this tool left it: no other file and no picture newer than the file that says how it was made, which is written last"""
+    try:
+        t = os.stat(os.path.join(folder, tool.made)).st_mtime + 2
+        return all(re.fullmatch(tool.ours, e.name) and e.stat().st_mtime <= t for e in os.scandir(os.path.join(folder, tool.images)))
+    except OSError: return False
+def write_ini(tool, folder, passes, failed=False, gpu=None, card=None):
+    if tool.config is not None:
+        with open(os.path.join(folder, 'config.yaml'), 'w') as f: f.write(tool.config)
+    with open(os.path.join(folder, tool.made), 'w') as f:
+        f.write('; %s HD textures, made by %s from your own disc\n; version=%d passes=%d%s gpu=%s\n' % (tool.name, tool.file, tool.version, passes, ' ai=failed' if failed else '', 'auto' if gpu is None else gpu))
+        if card: f.write('; pass 2 on: %s\n' % card)
+
+def build(tool, a, say, tmp, pool):
+    """make the pictures in tmp/new; returns (number of passes, why pass 2 is missing or not complete, or None, worth another try)"""
+    new = os.path.join(tmp, 'new'); os.makedirs(new); exe = why = None; again = False
+    if a.ai:
+        try:
+            exe = find_ai(a.ai) if a.ai != 'download' else get_ai(a.ai_cache or os.path.join(a.out, 'tools'), say)
+            if not exe: sys.exit('no realesrgan-ncnn-vulkan with models/%s-x2.bin in %s' % (MODEL, a.ai))
+        except NoAI as e: why = str(e); again = isinstance(e, NoDownload)
+    if why and a.launcher and is_ours(tool, a.out): return 0, why, again     # a pass 1 pack is already there
+    say(.1, 'Reading the disc', True)
+    try: arts, sheets = tool.read(a.source, a.only, say)
+    except (OSError, ValueError, struct.error) as e: sys.exit(str(e))
+    if len(arts) < tool.few and not a.only: sys.exit('only %d drawings found: is this %s (Europe)?' % (len(arts), tool.name))
+    rows = pack_1(arts, sheets, new, say, pool, .12, .4 if exe else .97)
+    if not exe: return 1, why, again
+    n, bad, err, note = pack_2(tool, exe, arts, sheets, rows, new, say, tmp, pool, .4, .5, .75, a.gpu)
+    if err: return 1, err, False
+    note = [note] if note else []
+    if bad: note.append('%d of %d drawings came back damaged from the graphics card and keep pass 1' % (bad, len(arts)))
+    return 2, '. '.join(note) or None, False
+
+def main(tool):
+    p = argparse.ArgumentParser(description=tool.doc, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('source'); p.add_argument('--out', required=True); p.add_argument('--ai', nargs='?', const='download')
+    p.add_argument('--gpu', type=int, help='graphics card for pass 2: 0, 1, 2... (default: the first real one, then another one when that one fails)')
+    p.add_argument('--ai-cache', help='where the downloaded Real-ESRGAN is kept (default: <pack dir>/tools)')
+    if tool.only: p.add_argument(tool.only[0], dest='only', help=tool.only[1])
+    p.add_argument('--launcher', action='store_true', help=argparse.SUPPRESS); p.set_defaults(only=None)
+    p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2)); a = p.parse_args(); out = os.path.join(a.out, tool.images); say = Report(a.launcher)
+    if os.path.isdir(out) and os.listdir(out) and not is_ours(tool, a.out): sys.exit(out + ' holds a pack that this tool did not make: choose another folder, or move it away')
+    os.makedirs(a.out, exist_ok=True); prefix = tool.short + '-hd-'
+    for d in os.listdir(a.out):                       # left by a run that was cut short
+        if d.startswith(prefix): shutil.rmtree(os.path.join(a.out, d), ignore_errors=True)
+    with tempfile.TemporaryDirectory(prefix=prefix, dir=a.out) as tmp, multiprocessing.Pool(a.jobs) as pool:
+        passes, why, again = build(tool, a, say, tmp, pool)
+        if why: why = ('Pass 2 left out: ' if passes < 2 else '') + ' '.join(why.split())
+        if why and not a.launcher: print(why, file=sys.stderr)
+        if passes:
+            say(.99, 'Installing the pack', True); new = os.path.join(tmp, 'new')
+            if os.path.isdir(out):                    # pictures that the player changed are kept aside
+                os.rename(out, os.path.join(tmp, 'old') if untouched(tool, a.out) else os.path.join(a.out, 'your-pictures-%d' % time.time()))
+            os.rename(new, out); write_ini(tool, a.out, passes, why and passes < 2 and not again, a.gpu, say.card)
+    n = len(os.listdir(out)); text = '%d HD pictures, %s' % (n, 'pass 1 and pass 2 (AI)' + (' on ' + say.card if say.card else '') if passes == 2 else 'pass 1 only')
+    if why: text += '. ' + why[:240]
+    with open(os.path.join(a.out, 'status.txt'), 'w') as f: f.write(text + '\n')
+    say(1, text, True)
+
+def run(tool):
+    try: main(tool)
+    except KeyboardInterrupt: sys.exit('stopped')

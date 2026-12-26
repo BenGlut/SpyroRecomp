@@ -86,6 +86,23 @@ the window hidden, sound to a dummy device.
   exit was reached after 29 tries from save states (82 seconds of running), one dragon freed on the way, "Returning Home", back in Artisans
   with 2 dragons; 0 unknown code. The pad only, memory only read. Not one unbroken run, and headless: no speed measured.
 
+## Textures (read on the disc and in video memory, 2026-12-26)
+
+- **A level carries its video memory.** In `WAD.WAD`, each of the 35 level data members (22, 24, ... 90) is split into parts; part 0 begins with
+  512 KB that go to video memory at x 512..1023, in two uploads of 512 x 256 words. Their XXH3 hashes are those the engine reports.
+- **The ground's texture table** begins part 1: its size, the number of textures, then 23 records of 8 bytes for each (square of 16 or 32
+  texels of 4 bits, its palette, its page). All 35 levels fit: 2070 textures.
+- **A palette is 16 rows**: the same square as it fades with distance, towards the fog colour. In the Artisans world the 15 faded palettes are
+  within 0.6 of a 5 bit step of "a x colour + b"; some other columns are not fades.
+- Other faces (the second kind of record) are the console's usual four corners, anywhere in the member.
+- `tools/assets/spyro_hdpack.py` makes a pack from this; `tools/run/tex_study.py` and `tools/study/vram_find.py` are how it was found. It only reads
+  the disc: the two passes and the pack are `tools/assets/dualpass.py`, the common tool of the ports, copied from its commit `ca1f864` (correct it
+  there, never here).
+- **Pack, measured on this Mac** (levels 22 and 24, pass 1): 5474 pictures on 2185 drawings, 15 seconds with 2 processes, 21 MB. All 35 levels:
+  112570 pictures on 41788 drawings. 36704 of them are in a palette that no straight line per colour channel joins to the drawing's first one
+  within 10 levels (3538 drawings): pass 2 will leave those in pass 1. In 1620 drawings none of the 15 other rows follows: there the 16 rows
+  are not a fade.
+
 ## Other ports of this game (read 2026-12-26; nothing copied from either)
 
 - [leoncon99/Spyro-Recomp-Trilogy](https://github.com/leoncon99/Spyro-Recomp-Trilogy): the three games on psxrecomp, PAL and NTSC, Windows and
