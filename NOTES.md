@@ -58,6 +58,15 @@ the window hidden, sound to a dummy device.
 - **30 minutes without a stop on the Mac mini** (`tools/run/soak.py 30`, random moves from the save, nearly all of it in Stone Hill): 49.75 VBlanks a second,
   slowest half minute 49.71; 0 sound underruns; 0 calls to code nobody translated. 147,678,174 instructions ran in the interpreter; the speed
   stayed full. Memory 540 to 635 MB.
+- **What cost half a core on the M1** (engine edd0ae72): `crc32_update`, hashing level code again after each write beside it, was 37 % of the
+  samples of the emulation thread (`sample`, 3-minute runs in the same level). With the ARM CRC32 instructions: 6 %; the thread busy 65 %
+  instead of 98; the game process 43 % of a core instead of 83.
+- **30 minutes on edd0ae72.** Mac mini M4, built by `tools/run/build.sh`, console resolution, window hidden: 30.0 minutes, 49.75 VBlanks a
+  second, slowest half minute 49.74, 0 underruns, 0 unknown code. M1 MacBook Pro, the kit's folder rebuilt with this engine, a new player's
+  settings (4x): stopped at the first underrun, 13 min 9 s in, 117 ms, load 13, the game at 40 % of a core. Cause not known.
+- **The other runs, all on the engine before**, beside the kit's full run above: on the mini, the kit's program at 4x, 1 underrun at 28.6
+  minutes while a 5 GB job of another project ran; on the MacBook, 335 underruns (48.03 VBlanks a second) with a compiler running outside the
+  queue, and a run on a calm Mac stopped at its first underrun after 6.5 minutes.
 - **Save and load:** the fairy's "Save Game" answers "Save successful"; after a restart the slot shows 1 dragon, and the loaded game shows
   1 of 4 dragons in the Artisans home world.
 - **Out of a level** (`tools/run/exit_level.py`, on pin 1513ecec, then `route.py load`): into Stone Hill, "Exit Level", home, the second dragon

@@ -63,7 +63,7 @@ state = "Run by test scripts on macOS"
 
 [[status]]
 area = "30 minutes without a stop"
-state = "Run on macOS by script at full speed, with 14 short sound gaps"
+state = "Run on macOS by script at full speed; short sound gaps can happen on an Apple M1"
 
 [[status]]
 area = "Levels and bosses"
@@ -82,3 +82,6 @@ text = "No level was finished by a person, or in one unbroken run."
 
 [[known_issues]]
 text = "No person has played it yet: only test scripts."
+
+[[known_issues]]
+text = "Short sound gaps can happen on an Apple M1: one, of 0.12 s, in the last 13 minutes run on a MacBook Pro."

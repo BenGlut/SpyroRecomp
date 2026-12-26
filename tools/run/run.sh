@@ -9,8 +9,11 @@
 # PSX_X_INPUT_INJECT_FULL=1: the script may plug the pads in; without it a computer with no pad gives the game none.
 source "$(dirname "$0")/env.sh"; DIR="$1"; SCRIPT="$2"; shift 2; rm -rf logs/shots logs/walk; mkdir -p logs/shots saves-test
 if [ -n "${REAL_SOUND:-}" ]; then unset SDL_AUDIO_DRIVER SDL_AUDIODRIVER; else export SDL_AUDIO_DRIVER=dummy SDL_AUDIODRIVER=dummy; fi
-export PSX_VSYNC=0 PSX_X_INPUT_INJECT_FULL=1 PSX_DEBUG_SERVER=1 PSX_INTERNAL_RESOLUTION="${IR:-native}" PSX_AA_MODE=off
-[ -n "${IR:-}" ] || export PSX_SUPERSAMPLE=1.0      # IR=4x: draw at four times the console's resolution (films, pictures)
+export PSX_VSYNC=0 PSX_X_INPUT_INJECT_FULL=1 PSX_DEBUG_SERVER=1
+if [ -z "${PLAYER_VIDEO:-}" ]; then                 # PLAYER_VIDEO=1: draw as a new player's settings do (4x, antialiasing)
+  export PSX_INTERNAL_RESOLUTION="${IR:-native}" PSX_AA_MODE=off
+  [ -n "${IR:-}" ] || export PSX_SUPERSAMPLE=1.0    # IR=4x: draw at four times the console's resolution (films, pictures)
+fi
 listening() { lsof -nP -iTCP:4377 -sTCP:LISTEN >/dev/null 2>&1; }
 listening && { echo "port 4377 is in use"; exit 1; }
 CUE="$(ls ISO/*.cue | head -1)"; G=""; trap '[ -n "$G" ] && { kill $G 2>/dev/null; wait $G 2>/dev/null; }' EXIT
