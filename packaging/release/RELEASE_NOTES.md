@@ -5,19 +5,19 @@ No game data and no PlayStation BIOS is included or needed (OpenBIOS is bundled)
 
 **No person has played it yet.**
 
-**What a test script played, on macOS (Apple Silicon), from this kit:** the setup window, the title menu, New Game, the Artisans home world
-and its first dragon, saving with the fairy, quitting, starting again and loading that save. Then 30 minutes without a stop, in the home world
-and a second level: 49.7 of 50 steps a second, no unknown code. These steps were played from a kit built before the last engine change,
-which halves what the game costs an Apple M1's processor.
+**What a test script played, on a Mac mini (M4), from this macOS kit:** the setup window, the title menu, New Game, the Artisans home world
+and its first dragon, saving with the fairy, quitting, starting again and loading that save. Setting the game up took about 9 minutes, and
+the folder is then about 1.8 GB. Then 30 minutes without a stop at the default settings (4x), the sound device on at volume zero, while the
+Mac also did other work: 49.75 of 50 steps a second, no sound gap, no unknown code.
 
-**Sound:** short gaps can happen on an Apple M1. With this version's engine, 30 minutes on a Mac mini (M4), drawn at the console's resolution,
-had none; on an M1 MacBook Pro at the default settings (4x), one gap of 0.12 s came at 13 minutes, with other programs busy.
+**Sound:** one short gap (0.12 s) was measured after 13 minutes on an M1 MacBook Pro that was busy with other programs; the cause is not known.
 
 Also played, on builds made before the kits: into Stone Hill and back with "Exit Level". Stone Hill was also finished (its exit, then home) by
 a script that tried again from save states: not in one run.
 
 French, German, Spanish and Italian show their title, memory card and pause screens.
 
-**Not tested:** a level finished in one run, the other levels and bosses, play in other languages than English, Windows, Linux.
+**Not tested:** a level finished in one run, the other levels and bosses, play in other languages than English. The Windows kit was checked
+automatically (it unpacks and its programs start) and not played; the Linux kit was built and not run.
 
 Changes: CHANGELOG.md.

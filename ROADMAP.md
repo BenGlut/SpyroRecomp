@@ -17,7 +17,7 @@
 
 - A level finished in one run.
 - The Windows and Linux kits, installed as a new player would.
-- The cause of the short sound gaps still seen on an Apple M1.
+- The cause of the one short sound gap seen on an Apple M1.
 - A person playing, with a controller and speakers.
 - Windows and Linux played.
 - The other levels and the bosses; French, German, Spanish and Italian played.

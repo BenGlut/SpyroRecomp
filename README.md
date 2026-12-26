@@ -82,7 +82,7 @@
 |---|---|---|
 | <img src="docs/readme/i-played.svg" width="24" height="24" alt=""> | **Levels** | The home world was played and its first dragons freed. In Stone Hill, the first level, a script reached the exit and returned home, trying again from save states: not in one run. The other levels are not tested |
 | <img src="docs/readme/i-speed.svg" width="24" height="24" alt=""> | **Speed** | The original speed of the European disc, measured during 30 minutes without a stop |
-| <img src="docs/readme/i-start.svg" width="24" height="24" alt=""> | **Sound** | Music from the disc, at the disc's level. 30 minutes on a Mac mini (M4) had no gap; an M1 MacBook Pro had one short gap at 13 minutes |
+| <img src="docs/readme/i-start.svg" width="24" height="24" alt=""> | **Sound** | Music from the disc, at the disc's level. 30 minutes on a Mac mini (M4) had no gap; an M1 MacBook Pro, busy with other programs, had one short gap after 13 minutes |
 | <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **Memory card** | The fairy saved the game, and it was loaded again after a restart |
 | <img src="docs/readme/i-region.svg" width="24" height="24" alt=""> | **Languages** | English was played. In French, German, Spanish and Italian the title, the memory card screens and the pause menu were looked at |
 | <img src="docs/readme/i-disc.svg" width="24" height="24" alt=""> | **BIOS** | None to find: the free OpenBIOS is built in |
@@ -100,7 +100,7 @@ no higher frame rate and no HD textures yet. [ROADMAP.md](ROADMAP.md) lists ever
 |:---:|:---:|:---:|
 | Apple Silicon (M1 or newer) | Windows 10 / 11, 64-bit | x64 |
 | `…-macos-arm64.zip` | `…-windows-x64.zip` | `…-linux-x64.zip` |
-| **Played by a script** | Built automatically, not yet played | Built automatically, not yet played |
+| **Played by a script** | Built and checked automatically, not yet played | Built automatically, not yet played |
 
 All three are on the **[latest release page](https://github.com/BenGlut/SpyroRecomp/releases/latest)**. Unzip yours into a
 folder of its own, for example `Documents/Spyro`.
@@ -132,7 +132,7 @@ brew install cmake ninja python
 
 1. In the folder you unzipped, open **`Spyro_the_Dragon`** (`Spyro_the_Dragon.exe` on Windows).
 2. In the setup window, click **Browse Disc** and choose your `.cue` file. Leave the BIOS as it is.
-3. Click **Generate & rebuild** and wait until it ends.
+3. Click **Generate & rebuild** and wait: **about 9 minutes** on a Mac mini (M4). The folder grows to about 1.8 GB.
 4. The launcher opens by itself. Click **Confirm BIOS and Disc**, then **▶ PLAY**.
 
 At the title, press **Start** (`Enter`), then **Cross** (`X`) on *Start game*.

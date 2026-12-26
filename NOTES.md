@@ -64,6 +64,11 @@ the window hidden, sound to a dummy device.
 - **30 minutes on edd0ae72.** Mac mini M4, built by `tools/run/build.sh`, console resolution, window hidden: 30.0 minutes, 49.75 VBlanks a
   second, slowest half minute 49.74, 0 underruns, 0 unknown code. M1 MacBook Pro, the kit's folder rebuilt with this engine, a new player's
   settings (4x): stopped at the first underrun, 13 min 9 s in, 117 ms, load 13, the game at 40 % of a core. Cause not known.
+- **GitHub's macOS kit, final program** (run 51976548304, commit eb9d78c), Mac mini M4, a new player's settings (4x), window shown, with
+  `tools/run/kit.sh` of commit a1456a5. `first`: the game running 514 s after opening it (other jobs on the machine); New Game, the fairy
+  saves, quit, start again, load: 49.8 and 49.9 VBlanks a second, 0 unknown code, 0 underruns (dummy audio). The folder: 1796 MB after the
+  runs. `soak` (real sound device, volume 0, the build queue, other games running beside): 30.0 minutes, 49.75 VBlanks a second, slowest half minute 49.73, 0 underruns, 0 unknown code, the sound
+  buffer never under 145 of 180 ms; load 6 to 21, the game 443 to 647 MB.
 - **The other runs, all on the engine before**, beside the kit's full run above: on the mini, the kit's program at 4x, 1 underrun at 28.6
   minutes while a 5 GB job of another project ran; on the MacBook, 335 underruns (48.03 VBlanks a second) with a compiler running outside the
   queue, and a run on a calm Mac stopped at its first underrun after 6.5 minutes.

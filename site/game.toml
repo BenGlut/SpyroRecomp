@@ -27,14 +27,14 @@ windows = []
 linux = ["cmake", "ninja", "python3 (3.11 or newer)", "gcc/g++ or clang"]
 
 [build]
-time = ""
+time = "about 9 minutes"
 memory = ""
-measured_on = ""
+measured_on = "Mac mini (M4)"
 
 [systems]
-macos = "built"
-windows = "untested"
-linux = "untested"
+macos = "played"
+windows = "built"
+linux = "built"
 
 [hd]
 method = "none"
@@ -53,6 +53,42 @@ text = "Spyro as native code: a program of its own, not an emulator"
 id = "disc"
 text = "A free BIOS comes with the kit: no PlayStation BIOS is needed"
 
+[[controls]]
+pad = "D-pad"
+action = "Run and turn; move in the menus"
+
+[[controls]]
+pad = "Cross"
+action = "Jump, and in the air a second press to glide; choose in the menus"
+
+[[controls]]
+pad = "Square"
+action = "Charge"
+
+[[controls]]
+pad = "Circle"
+action = "Breathe fire"
+
+[[controls]]
+pad = "Triangle"
+action = "Look around"
+
+[[controls]]
+pad = "L1 / R1"
+action = "Roll to the side"
+
+[[controls]]
+pad = "L2 / R2"
+action = "Turn the camera"
+
+[[controls]]
+pad = "Select"
+action = "Your count of dragons and gems"
+
+[[controls]]
+pad = "Start"
+action = "Pause"
+
 [[status]]
 area = "Title menu, New Game, intro, Artisans home world"
 state = "Played by a test script on macOS, not by a person"
@@ -63,7 +99,7 @@ state = "Run by test scripts on macOS"
 
 [[status]]
 area = "30 minutes without a stop"
-state = "Run on macOS by script at full speed; short sound gaps can happen on an Apple M1"
+state = "Passed by a script on a Mac mini (M4), from the macOS kit: full speed, no sound gap"
 
 [[status]]
 area = "Levels and bosses"
@@ -84,4 +120,4 @@ text = "No level was finished by a person, or in one unbroken run."
 text = "No person has played it yet: only test scripts."
 
 [[known_issues]]
-text = "Short sound gaps can happen on an Apple M1: in the last run on a MacBook Pro, one of 0.12 s came after 13 minutes."
+text = "One short sound gap was measured on an Apple M1 MacBook Pro busy with other programs; the cause is not known."
