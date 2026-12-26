@@ -12,5 +12,5 @@ Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the p
 
 ### Known issues
 
-- No level was finished in the tests; not played by a person. Windows and Linux are not tested.
+- No level was finished, and no person has played it yet. Windows and Linux are not tested.
 - The Crash Bandicoot: Warped demo that the same disc holds is not in this port.

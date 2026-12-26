@@ -1,7 +1,7 @@
 """spyro.py: what the routes of this game share. from spyro import *   (connects to the running game, port 4377).
 The way through the menus: title (START) > "Start game" (CROSS) > memory card one (CROSS) > on a card without a save file "Create File" (CROSS,
 the cursor then on New Game) > three slots with New Game / Load Game, the cursor on Load Game when the card already had the file."""
-import os, sys
+import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from steps import *
 
@@ -10,6 +10,8 @@ LEVEL = 0x8007C23C                      # 10 in the Artisans home world
 PLAYING, FREEING, FAIRY, TITLE, STORY = 0, 8, 11, 13, 14
 os.makedirs(f'{W}/logs/ram', exist_ok=True)
 
+POS = 0x8007D450                        # where Spyro stands: x, y, z
+def pos(): return struct.unpack('<3i', ram(POS, 12))
 def dump(name):
     with open(f'{W}/logs/ram/{name}.bin', 'wb') as f:
         for a in range(0x80000000, 0x80200000, 0x4000): f.write(ram(a, 0x4000))

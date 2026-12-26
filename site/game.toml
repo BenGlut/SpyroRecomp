@@ -55,7 +55,7 @@ text = "A free BIOS comes with the kit: no PlayStation BIOS is needed"
 
 [[status]]
 area = "Title menu, New Game, intro, Artisans home world"
-state = "Run by test scripts on macOS, not played by a person"
+state = "Played by a test script on macOS, not by a person"
 
 [[status]]
 area = "Saving and loading on the memory card"
@@ -67,7 +67,7 @@ state = "Passed on macOS by script, at full speed"
 
 [[status]]
 area = "Levels and bosses"
-state = "Stone Hill entered, no level finished"
+state = "No level finished; a script walked into Stone Hill and left by the pause menu"
 
 [[status]]
 area = "Languages other than English"
@@ -78,4 +78,7 @@ area = "Controllers and sound, tried by a person"
 state = "Not tested"
 
 [[known_issues]]
-text = "No level has been finished in the tests yet."
+text = "No level was finished in the tests."
+
+[[known_issues]]
+text = "No person has played it yet: only test scripts."

@@ -3,10 +3,13 @@ Spyro the Dragon Recompiled @VERSION@: the first version, for the European disc 
 **Install:** unpack the kit for your system, start the program, choose your own `.cue` in the setup window, then "Generate & rebuild".
 No game data and no PlayStation BIOS is included or needed (OpenBIOS is bundled).
 
-**What runs, seen on macOS (Apple Silicon) by test scripts:** title menu, New Game, the Artisans home world and its first dragon, saving with
-the fairy and loading that save, 30 minutes without a stop at full speed, Stone Hill (entered, not finished).
+**No level was finished, and no person has played it yet.**
 
-**Not tested:** finishing a level, other levels and bosses, languages other than English, Windows, Linux, play by a person.
+**What a test script played, on macOS (Apple Silicon):** title menu, New Game, the Artisans home world and its first dragon, saving with the
+fairy and loading that save, 30 minutes without a stop at full speed, into Stone Hill and back with
+"Exit Level", then a save and its loading.
+
+**Not tested:** finishing a level, other levels and bosses, languages other than English, Windows, Linux.
 
 Changes: CHANGELOG.md.
 TO CHECK: the line above on what runs is not yet measured from the kit.

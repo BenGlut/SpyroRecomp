@@ -11,8 +11,9 @@ Spyro the Dragon for the PlayStation (Europe (PAL), disc SCES-01438), translated
 > You need your own copy of the game. No code, picture or sound from the disc is stored here or in the downloads.
 
 > [!NOTE]
-> First version. Run by test scripts on macOS (Apple Silicon); not played by a person, and no level finished yet. Windows and Linux are not
-> tested. See [Status](#status).
+> First version. **No level was finished, and no person has played it yet.** A test script played it on macOS (Apple Silicon): the title, New
+> Game, the Artisans home world and its first dragon, saving and loading, into Stone Hill and out by the pause menu, 30 minutes without a stop. Windows and
+> Linux are not tested. See [Status](#status).
 
 ## Contents
 
@@ -46,7 +47,7 @@ The free OpenBIOS comes with the kit: no PlayStation BIOS is needed.
 |---|---|
 | Title menu, New Game, intro | Reached on macOS by script |
 | Artisans home world, first dragon | Played on macOS by script |
-| Stone Hill | Entered on macOS by script; **not finished** |
+| Stone Hill | Entered, then left with "Exit Level", on macOS by script; **not finished** |
 | Save and load | Saved by the fairy, quit, loaded the saved game on macOS by script |
 | 30 minutes without a stop | Passed on macOS by script, at full speed |
 | Other levels, bosses, the end of the game | Not tested |

@@ -31,6 +31,7 @@ the window hidden, sound to a dummy device.
   13 title and menus, 14 story scenes, 2 the pause menu, 3 the status screen (SELECT). Sub-state at 0x8007F708, level at 0x8007C23C
   (10 = Artisans home world, 11 = Stone Hill).
 - **Where Spyro stands:** three words at 0x8007D450 (x, y, z); walking forward from the start changes y only.
+- **Pause menu:** Continue, Options, Inventory, then "Exit Level" in a level ("Quit game" in the home world). Leaving a level saves nothing.
 - **Menus:** START at the title, "Start game", then memory card One or Two. On a card without the game's file it offers "Create File"; then
   three slots, New Game or Load Game.
 - **Saving:** after a dragon is freed, the fairy on its pedestal offers "Save Game / Replay Dragon / Continue".
@@ -42,6 +43,12 @@ the window hidden, sound to a dummy device.
   stayed full. Memory 540 to 635 MB.
 - **Save and load:** the fairy's "Save Game" answers "Save successful"; after a restart the slot shows 1 dragon, and the loaded game shows
   1 of 4 dragons in the Artisans home world.
+- **Out of a level** (`tools/run/exit_level.py`, on pin 1513ecec, then `route.py load`): into Stone Hill, "Exit Level", home, the second dragon
+  freed, the fairy saves; after a restart the slot shows 2 dragons. The script's way to the portal can miss: run it again from the same card.
+  The 30 minutes and the music were measured on the pin before (7ed77fc5).
+- **Music** (`tools/run/music.py`, then `tools/study/music_level.py`; Artisans, XA file 1 channel 0): what the port hands to the mixer from the
+  disc is -16.5 dB RMS, the same track decoded straight from the disc -16.9 dB. The whole output is -20.1 dB (the game's own volume). Not
+  compared with a console.
 
 ## Other ports of this game (read 2026-12-26; nothing copied from either)
 
@@ -67,5 +74,7 @@ tools/heavy_lock.sh spyro-build tools/run/build.sh
 tools/heavy_lock.sh spyro-first tools/run/run.sh build-release tools/run/first_run.py
 tools/heavy_lock.sh spyro-route-new tools/run/run.sh build-release tools/run/route.py new     # new game, first dragon, the fairy saves
 tools/heavy_lock.sh spyro-route-load tools/run/run.sh build-release tools/run/route.py load   # quit, start again, load that save
+tools/heavy_lock.sh spyro-route-exit tools/run/run.sh build-release tools/run/exit_level.py   # Stone Hill, Exit Level, home, save
 tools/heavy_lock.sh spyro-soak tools/run/run.sh build-release tools/run/soak.py 30            # 30 minutes of play
+tools/heavy_lock.sh spyro-route-music tools/run/run.sh build-release tools/run/music.py       # then tools/study/music_level.py
 ```
