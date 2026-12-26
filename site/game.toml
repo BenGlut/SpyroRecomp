@@ -84,4 +84,4 @@ text = "No level was finished by a person, or in one unbroken run."
 text = "No person has played it yet: only test scripts."
 
 [[known_issues]]
-text = "Short sound gaps can happen on an Apple M1: one, of 0.12 s, in the last 13 minutes run on a MacBook Pro."
+text = "Short sound gaps can happen on an Apple M1: in the last run on a MacBook Pro, one of 0.12 s came after 13 minutes."

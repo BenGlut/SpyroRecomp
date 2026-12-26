@@ -2,17 +2,19 @@
 # kit.sh first <kit.zip> <new folder>   GitHub's macOS kit as a new player gets it, by clicks in its windows: unzip, open, "Generate & rebuild",
 #                                       "Confirm BIOS and Disc", PLAY; New Game, the first dragon, the fairy saves; quit, open again, PLAY, load.
 # kit.sh soak <built kit folder> <min>  open it, PLAY, load that save and play at normal speed on the real sound device, the volume at 0.
-# The disc is given with --disc at the first opening: the system's file window cannot be scripted. Windows hidden. Pictures in logs/kit.
+# The disc is given with --disc at the first opening: the system's file window cannot be scripted. Windows hidden (SHOW=1: shown, as a player
+# sees them). KIT_PATH=<dirs>: where cmake, ninja and python3 are, if a login shell does not find them. Pictures in logs/kit.
 # Heavy: first through tools/heavy_lock.sh, soak through shared/alone.sh (it measures speed and sound).
 source "$(dirname "$0")/env.sh"; MODE="$1"; L="$W/logs/kit"; CUE="$W/$(ls ISO/*.cue | head -1)"; mkdir -p "$L" logs/shots logs/ram
 busy() { lsof -nP -iTCP:4377 -sTCP:LISTEN >/dev/null 2>&1; }
 busy && { echo "port 4377 is in use: another game of this project runs"; exit 1; }
 R=""; stop() { [ -n "$R" ] && { kill $R 2>/dev/null; wait $R 2>/dev/null; }; R=""; }; trap stop EXIT
+HIDE="LNG_TEST_HIDDEN=1 PSX_HIDDEN_WINDOW=1"; [ -n "${SHOW:-}" ] && HIDE=""
 open_kit() {                       # open_kit <name> <seconds to wait> <launcher script> [arguments]: what a player's double click does
   local name="$1" limit="$2" script="$3" t; shift 3; t=$(date +%s); rm -f "$L/$name"-*.png
-  ( cd "$K" && exec env -i HOME="$HOME" USER="$USER" TERM=xterm TMPDIR="$TMPDIR" PSX_VSYNC=0 LNG_TEST_HIDDEN=1 PSX_HIDDEN_WINDOW=1 \
+  ( cd "$K" && exec env -i HOME="$HOME" USER="$USER" TERM=xterm TMPDIR="$TMPDIR" PSX_VSYNC=0 $HIDE \
       PSX_DEBUG_SERVER=1 PSX_X_INPUT_INJECT_FULL=1 ${SILENT:+SDL_AUDIO_DRIVER=dummy SDL_AUDIODRIVER=dummy} LNG_SCRIPT="$script" \
-      zsh -lc 'exec ./Spyro_the_Dragon "$@"' kit "$@" ) > "$L/$name.log" 2>&1 & R=$!
+      zsh -lc '[ -n "$1" ] && PATH="$1:$PATH"; shift; exec ./Spyro_the_Dragon "$@"' kit "${KIT_PATH:-}" "$@" ) > "$L/$name.log" 2>&1 & R=$!
   PSX_PORT=""
   while [ $(( $(date +%s) - t )) -lt "$limit" ]; do
     sleep 2
