@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import spyro_textures as t
 import dualpass as d
 
-VERSION = 1      # raise it when the pictures or the pack's settings change: the launcher then makes the pack again
+VERSION = 2      # raise it when the pictures or the pack's settings change: the launcher then makes the pack again
 # Read by the engine in the pack's folder. Its own default, 0, forgets a whole upload as soon as the game rewrites a part of it.
 CONFIG = 'MaxVRAMWriteSplits: 1024\n'
 
@@ -26,13 +26,13 @@ def read(source, only, say):
         offset, size = table[m]
         if not size: continue
         image, hashes, found = t.textures(wad[offset:offset + size])
-        for (x, y, w, h), palettes in sorted(found.items()):
-            half = y // 256; index = t.pixels(image, x, y, w, h); groups = {}
+        for (x, y, w, h, bits), palettes in sorted(found.items()):
+            half = y // 256; index = t.pixels(image, x, y, w, h, bits); groups = {}; n = 1 << bits
             for raw in palettes:
-                # The engine hashes the colour numbers' range that a draw uses; a name with the whole range 0-15 covers every draw.
-                name = 'texupload-P4-%s-%016X-512x256-%d-%d-%dx%d-P0-15.png' % (hashes[half], t.xxh3(raw), x, y - half * 256, w, h)
+                # The engine hashes the colour numbers' range that a draw uses; a name with the whole range covers every draw.
+                name = 'texupload-P%d-%s-%016X-512x256-%d-%d-%dx%d-P0-%d.png' % (bits, hashes[half], t.xxh3(raw), x, y - half * 256, w, h, n - 1)
                 if name in taken: continue
-                taken.add(name); pal = struct.unpack('<16H', raw); groups.setdefault(d.holes(index, pal), []).append((name, pal))
+                taken.add(name); pal = struct.unpack('<%dH' % n, raw); groups.setdefault(d.holes(index, pal), []).append((name, pal))
             for group in groups.values():
                 # bit 15 of a colour: the console draws it see-through when the face asks for it
                 for name, pal in group: names.append((name, len(arts), pal, any(pal[i] & 0x8000 for i in set(index))))
