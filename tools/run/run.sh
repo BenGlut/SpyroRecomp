@@ -16,7 +16,14 @@ if [ -z "${PLAYER_VIDEO:-}" ]; then                 # PLAYER_VIDEO=1: draw as a 
 fi
 listening() { lsof -nP -iTCP:4377 -sTCP:LISTEN >/dev/null 2>&1; }
 listening && { echo "port 4377 is in use"; exit 1; }
-CUE="$(ls ISO/*.cue | head -1)"; G=""; trap '[ -n "$G" ] && { kill $G 2>/dev/null; wait $G 2>/dev/null; }' EXIT
+CUE="$(ls ISO/*.cue | head -1)"; G=""
+# HD_STUDY=1: the option "HD Texture Packs" on with an empty pack, for tex_study.py; the option file is put back at the end.
+MODS="$DIR/mods"; hd_off() { [ -n "${HD_STUDY:-}" ] && [ -f "$MODS/state.toml.before" ] && mv -f "$MODS/state.toml.before" "$MODS/state.toml"; }
+if [ -n "${HD_STUDY:-}" ]; then
+  mkdir -p "$MODS/texture-packs/SCES-01438/replacements"; [ -f "$MODS/state.toml" ] || echo 'format_version = 2' > "$MODS/state.toml"; cp "$MODS/state.toml" "$MODS/state.toml.before"
+  printf '\n[[package]]\nid = "psx.enhancement.hd-textures"\n\n[[feature]]\npackage_id = "psx.enhancement.hd-textures"\nid = "hd-textures"\nenabled = true\n' >> "$MODS/state.toml"
+fi
+trap '[ -n "$G" ] && { kill $G 2>/dev/null; wait $G 2>/dev/null; }; hd_off' EXIT
 start() {                                   # 0 = the game runs and its debug server listens
   echo "window: $1"
   ( cd "$DIR" && exec ./Spyro_the_Dragon --no-launcher "$1" --game game.toml --disc "$W/$CUE" --memcard-dir "$W/saves-test" --debug-port 4377 ${RENDERER:+--renderer "$RENDERER"} ) > logs/game.log 2>&1 &
