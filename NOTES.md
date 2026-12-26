@@ -1,6 +1,7 @@
 # Spyro the Dragon (Europe (PAL)): notes
 
-"Read" means read in the code or on the disc; nothing here was seen in a running game yet, unless it says so.
+"Read" means read in the code or on the disc; "measured" means seen in the running port. Runs so far: a Mac mini (M4, macOS), OpenBIOS,
+the window hidden, sound to a dummy device.
 
 ## Disc
 
@@ -18,11 +19,29 @@
 - **Copy protection:** none found. The program and the 37 members never touch the debug registers that LibCrypt code uses (the same count finds
   18 such instructions in the program of Crash Bash, which is protected), and psxrecomp's list of protected discs does not name SCES-01438.
 - **Video standard:** neither the program nor the members read the BIOS region letter (no address in 0xBFC7xxxx), so OpenBIOS cannot change
-  it. To confirm at the title with `vblank_rate`.
+  it. Measured: PAL at the title, 49.8 pictures' time (VBlanks) a second in the Artisans home world.
 - **Music:** `MUSIC1.STR` to `MUSIC6.STR`, XA sound on the data track (no CD audio tracks). The framework plays XA itself.
 - **Frame step:** `VSync` is at 0x80062FF4; the program calls `VSync(0)` to wait and `VSync(-1)` to read the count. How many pictures a second
-  it draws is to be measured in the running game.
+  it draws is not measured yet.
 - **Pads:** one player.
+
+## In the running game
+
+- **State:** the word at 0x8007C0A4 (the switch at 0x80038A00 reads it): 0 playing, 8 a dragon being freed, 11 the fairy who offers to save,
+  13 title and menus, 14 story scenes, 2 the pause menu, 3 the status screen (SELECT). Sub-state at 0x8007F708, level at 0x8007C23C
+  (10 = Artisans home world, 11 = Stone Hill).
+- **Where Spyro stands:** three words at 0x8007D450 (x, y, z); walking forward from the start changes y only.
+- **Menus:** START at the title, "Start game", then memory card One or Two. On a card without the game's file it offers "Create File"; then
+  three slots, New Game or Load Game.
+- **Saving:** after a dragon is freed, the fairy on its pedestal offers "Save Game / Replay Dragon / Continue".
+
+## Measured (Mac mini M4, 2026-12-26)
+
+- **30 minutes without a stop** (`tools/run/soak.py 30`, random moves from the save, nearly all of it in Stone Hill): 49.75 VBlanks a second,
+  slowest half minute 49.71; 0 sound underruns; 0 calls to code nobody translated. 147,678,174 instructions ran in the interpreter; the speed
+  stayed full. Memory 540 to 635 MB.
+- **Save and load:** the fairy's "Save Game" answers "Save successful"; after a restart the slot shows 1 dragon, and the loaded game shows
+  1 of 4 dragons in the Artisans home world.
 
 ## Other ports of this game (read 2026-12-26; nothing copied from either)
 
@@ -32,7 +51,7 @@
 
 What this port is meant to bring that theirs does not:
 1. macOS (Apple silicon).
-2. No BIOS to find: OpenBIOS is in the kit (to be proven on this game).
+2. No BIOS to find: OpenBIOS is in the kit, and it starts this game.
 3. The level code translated ahead of time, so a level is not interpreted on its first visit.
 4. Every release played by a script and checked: title, level, save and load, sound.
 5. To come, off until played: 50 new pictures a second and HD textures made from the player's own disc.
@@ -46,4 +65,7 @@ Start one only if the one before ended with 0.
 tools/heavy_lock.sh spyro-gen tools/run/generate.sh
 tools/heavy_lock.sh spyro-build tools/run/build.sh
 tools/heavy_lock.sh spyro-first tools/run/run.sh build-release tools/run/first_run.py
+tools/heavy_lock.sh spyro-route-new tools/run/run.sh build-release tools/run/route.py new     # new game, first dragon, the fairy saves
+tools/heavy_lock.sh spyro-route-load tools/run/run.sh build-release tools/run/route.py load   # quit, start again, load that save
+tools/heavy_lock.sh spyro-soak tools/run/run.sh build-release tools/run/soak.py 30            # 30 minutes of play
 ```

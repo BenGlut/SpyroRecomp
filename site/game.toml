@@ -6,7 +6,7 @@ year = 1998
 serial = "SCES-01438"
 region = "Europe (PAL)"
 languages = ["en", "fr", "de", "es", "it"]
-summary = "Spyro the Dragon, from your own disc."
+summary = "The first Spyro on your computer, native code built from your own European disc."
 saves = "saves` / `build-release/saves"
 after_build = ["Confirm BIOS and Disc", "PLAY"]
 
@@ -32,13 +32,50 @@ memory = ""
 measured_on = ""
 
 [systems]
-macos = "not tested"
-windows = "not tested"
-linux = "not tested"
+macos = "built"
+windows = "untested"
+linux = "untested"
+
+[hd]
+method = "none"
+switch = ""
+command = ""
+ai_pass = false
+time = ""
+size = ""
+needs = []
+
+[[adds]]
+id = "computer"
+text = "Spyro as native code: a program of its own, not an emulator"
+
+[[adds]]
+id = "disc"
+text = "A free BIOS comes with the kit: no PlayStation BIOS is needed"
 
 [[status]]
-area = "The whole game"
-state = "Not tested yet"
+area = "Title menu, New Game, intro, Artisans home world"
+state = "Run by test scripts on macOS, not played by a person"
+
+[[status]]
+area = "Saving and loading on the memory card"
+state = "Run by test scripts on macOS"
+
+[[status]]
+area = "30 minutes without a stop"
+state = "Passed on macOS by script, at full speed"
+
+[[status]]
+area = "Levels and bosses"
+state = "Stone Hill entered, no level finished"
+
+[[status]]
+area = "Languages other than English"
+state = "Not tested"
+
+[[status]]
+area = "Controllers and sound, tried by a person"
+state = "Not tested"
 
 [[known_issues]]
-text = "Not built or played yet."
+text = "No level has been finished in the tests yet."

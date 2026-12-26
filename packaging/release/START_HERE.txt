@@ -6,5 +6,5 @@ Spyro the Dragon Recompiled @VERSION@
 3. Click "Generate & rebuild" and wait. The game is built on your computer.
 
 No game disc, game code or retail BIOS is included. OpenBIOS is bundled.
-Your memory cards are inside this folder, in saves or in build-release/saves.
+Your memory cards are inside this folder, in saves or in build-release/saves: keep it when you update.
 What you need and how to install the build tools: README.md.
