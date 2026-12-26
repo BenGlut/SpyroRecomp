@@ -1,0 +1,378 @@
+{
+ "schema": "psxrecomp AOT methods v1",
+ "game_id": "SCES-01438",
+ "disc_hashes": {
+  "sha1": "52bba2f6a7eec6ac7dc4d08de13a01b0bbce30b6"
+ },
+ "static_output": "generated/overlays_static.c",
+ "generic_exclude_files": [
+  {
+   "files": [
+    "WAD.WAD"
+   ],
+   "reason": "its code members are declared below, with their load addresses"
+  },
+  {
+   "files": [
+    "S0/CRASH.EXE",
+    "S0/WARP.BIN",
+    "S0/S000000D.NSD",
+    "S0/S000000D.NSF",
+    "S0/S000003C.NSD",
+    "S0/S000003C.NSF"
+   ],
+   "reason": "the Crash Bandicoot: Warped demo on the disc, a separate program the game can launch"
+  }
+ ],
+ "images": [
+  {
+   "method": "fixed_address_extents",
+   "allow_missing": true,
+   "extents": [
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x9f800",
+     "base": "0x80081428",
+     "address": "0x80081428",
+     "size": "0x4000",
+     "load_addr": "0x80081428",
+     "sha256": "6031668bd7d6f513e78b037e06163c5fd2f0e884ddb173026bd76df6b399fa47",
+     "entries": [
+      "0x8008159c",
+      "0x80083e54"
+     ]
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0xbcc9000",
+     "base": "0x80081428",
+     "address": "0x80081428",
+     "size": "0x2000",
+     "load_addr": "0x80081428",
+     "sha256": "3933696152896822f3efcc7264ae3c38f4b7d50fe68ea73efcd225506c1a42c0",
+     "entries": [
+      "0x80081458",
+      "0x800829e8"
+     ]
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x1e68800",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xe800",
+     "load_addr": "0x800813dc",
+     "sha256": "92f8c14dc955d82fe03c99e72ef9c0f0a4ba80c98cf78db123e2607b554a1477"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x27fc800",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x10800",
+     "load_addr": "0x800813dc",
+     "sha256": "c5e9b6a126cd4800974713fce6e866ee27350ecca9b7b4a09e6582360b7e8300"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x3091800",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xb000",
+     "load_addr": "0x800813dc",
+     "sha256": "5f4a6b3258e911483b67c11d134200729bd1234006c93d84512babd2ebc577f9"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x3663000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x10000",
+     "load_addr": "0x800813dc",
+     "sha256": "823e1666850c2d6ec79795599be3333d758e79772f7f14ee94462a93377a33d7"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x3cfc000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xa800",
+     "load_addr": "0x800813dc",
+     "sha256": "2aa68d83045bbca5e34c596ac61853be520f3e00cb9745e45aa007b1d31ab035"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x4065800",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xb000",
+     "load_addr": "0x800813dc",
+     "sha256": "ff01e21f507b7a45c7602e9d614df33ce14f2d3dedda84b63474d9fcfe1cbc25"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x4235800",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x13000",
+     "load_addr": "0x800813dc",
+     "sha256": "c0ea610dec753307a0666a8c35ad89bf154a6f1fb2ffd1d0b4b1be4d4d16a26d"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x47dd000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x13800",
+     "load_addr": "0x800813dc",
+     "sha256": "ece952c8870cd26c814880fbda8a3b304a49b128e064e3fb8023ec953a2d3479"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x4e55000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x11800",
+     "load_addr": "0x800813dc",
+     "sha256": "0b67b15713f24c0b457284a1f0a1645c9eb0bd754ac70b340f297da74e924cd0"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x5375000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xc000",
+     "load_addr": "0x800813dc",
+     "sha256": "72d776f91f6efbaf7ab489e254a6cf6e7f84af28bcdd58793cbacd53af1b836c"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x5a0e000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xd000",
+     "load_addr": "0x800813dc",
+     "sha256": "43dee1362a12b87ca0479f349511475fdc508b59377237f230e0e87e8b6832f8"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x5d03000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xa000",
+     "load_addr": "0x800813dc",
+     "sha256": "3c84749bb2079d542901115c890631ad7e67af3a45f60b5e467076ba0ea58951"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x5e99800",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x14800",
+     "load_addr": "0x800813dc",
+     "sha256": "de424c010f0a31dc3198fa6401d2775eb06ec5cbd5a0c46a4e702ddf92874f33"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x649d000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x14000",
+     "load_addr": "0x800813dc",
+     "sha256": "9a6d10dd525d9f21217350399407d7bf728cffea5df0fae590874fa651cf02b7"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x69fa000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x12800",
+     "load_addr": "0x800813dc",
+     "sha256": "85a27d367e201af87a5086036c35fe2b73828e6b59e1f69151d0da21a9b9a81f"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x6fa3800",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x10800",
+     "load_addr": "0x800813dc",
+     "sha256": "a3b92faeaf08608010c2ec2f5538e57e685daf08e0cabb3987296fbf8fc8887c"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x74b0000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xd000",
+     "load_addr": "0x800813dc",
+     "sha256": "5c07874cd37a1ca0a83675baac45266d2bc9ebf32e4b66c0a1fe73fecbbb80c3"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x77af000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xa800",
+     "load_addr": "0x800813dc",
+     "sha256": "47d0514bb6a735fe6c726634483a48f56ec134fe97063bc5d91ff9ab069d6505"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x7959000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x10800",
+     "load_addr": "0x800813dc",
+     "sha256": "12b1711c16aacd354deb4107101f85cf621732945d1480a4a2d2857cdf86457a"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x7d95000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xd800",
+     "load_addr": "0x800813dc",
+     "sha256": "afa4bacc6609c40da4ab66db44ebe88ec7e1f02632705026eeb6a2cd76a423cc"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x8207000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xd000",
+     "load_addr": "0x800813dc",
+     "sha256": "dfb28a7de9d837429d897ad45ed8f44ac04316707a5c4a5fc24f1539631f8c69"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x88fe000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xf800",
+     "load_addr": "0x800813dc",
+     "sha256": "51a97c7f4ab9ec0260be834ecccd0784a2e728491bd89b0eb9089bdae38443c7"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x8e74000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x10800",
+     "load_addr": "0x800813dc",
+     "sha256": "e689f0d8fa8f075fe2d7f4907fc1ffbf66a804deab2f5848617acba03d62c8fc"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x919e000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xa800",
+     "load_addr": "0x800813dc",
+     "sha256": "d26764114ef9afe314788b6351fc9eed93d8393cc1a951b025025365d8330bd1"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x931f000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0x11800",
+     "load_addr": "0x800813dc",
+     "sha256": "e2b36df5fa1bc4cd6ba62774f59d71daa3bf90af88de563965ccc98c1f3bac42"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x9861000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xe000",
+     "load_addr": "0x800813dc",
+     "sha256": "d8f6bfa59eb644e2043f35ee81176dbbfd991b8b328228400eb6f6e4d42ab5fe"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0x9e39000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xd800",
+     "load_addr": "0x800813dc",
+     "sha256": "c6bf93617e31a86612ac78a73dae093ecf4df569e292883388b6b0f208cf275d"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0xa1c3000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xf800",
+     "load_addr": "0x800813dc",
+     "sha256": "9fca11bf2dcf40a90d30bb1bc787a0193c812e7f043c7a804610f578dec1c962"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0xa69d000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xc000",
+     "load_addr": "0x800813dc",
+     "sha256": "b7fcc99b8d69d9a54696737d45381a0ea79b9d1462184526267917d7bd7b8207"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0xaa56800",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xa800",
+     "load_addr": "0x800813dc",
+     "sha256": "a2064318ef939f1386317b66cd533d2c7f1cd84cc4e2af54800f2f96f6b01802"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0xac06000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xc000",
+     "load_addr": "0x800813dc",
+     "sha256": "d22547a83f6b35de0938cfcaa771120840e60b4f9fd0836e3ddcf10c1243a951"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0xb155000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xe800",
+     "load_addr": "0x800813dc",
+     "sha256": "74c3469c0da94c247e453edbca3beb52a81fe33e7ff88f70c08ea8292822dbbb"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0xb5f1000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xc000",
+     "load_addr": "0x800813dc",
+     "sha256": "3919d8cd20bacc55dfb5e9c90aef74c10d515e9c45050fd2acd013a221b860ad"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0xb953000",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xb000",
+     "load_addr": "0x800813dc",
+     "sha256": "aa0c773f5c47c8f73f909e0ade24f0295c4790b9e54c4c1609923b1de0619ed7"
+    },
+    {
+     "file": "WAD.WAD",
+     "file_offset": "0xbb20800",
+     "base": "0x800813dc",
+     "address": "0x800813dc",
+     "size": "0xc800",
+     "load_addr": "0x800813dc",
+     "sha256": "fe31a15e941f8e8761a7ec60c0f0655685f45c21009388e06c7fba6be0f610f1"
+    }
+   ]
+  }
+ ],
+ "expected_records": 37,
+ "strict_bounds": true
+}

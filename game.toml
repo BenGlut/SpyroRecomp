@@ -4,6 +4,8 @@
 name = "Spyro the Dragon"
 id = "SCES-01438"
 players = 1
+# Study (NOTES.md, "Code"): the level code is in WAD.WAD and is listed in aot/overlays.json; music is XA on the data track, no CD audio;
+# no copy protection found; the program does not read the BIOS region letter.
 exe = "disc/SCES_014.38"
 disc = "disc/game.cue"  # placeholder; the launcher stores the player's own disc in user settings
 load_address = "0x80010000"
