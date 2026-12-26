@@ -95,13 +95,20 @@ the window hidden, sound to a dummy device.
 - **A palette is 16 rows**: the same square as it fades with distance, towards the fog colour. In the Artisans world the 15 faded palettes are
   within 0.6 of a 5 bit step of "a x colour + b"; some other columns are not fades.
 - Other faces (the second kind of record) are the console's usual four corners, anywhere in the member.
-- `tools/assets/spyro_hdpack.py` makes a pack from this; `tools/run/tex_study.py` and `tools/study/vram_find.py` are how it was found. It only reads
-  the disc: the two passes and the pack are `tools/assets/dualpass.py`, the common tool of the ports, copied from its commit `ca1f864` (correct it
+- `tools/assets/spyro_hdpack.py` makes a pack from this; `tools/run/tex_study.py` and `tools/run/vram_find.py` are how it was found. It only reads
+  the disc: the two passes and the pack are `tools/assets/dualpass.py`, the common tool of the ports, copied from its commit `c65e8a1` (correct it
   there, never here).
 - **Pack, measured on this Mac** (levels 22 and 24, pass 1): 5474 pictures on 2185 drawings, 15 seconds with 2 processes, 21 MB. All 35 levels:
   112570 pictures on 41788 drawings. 36704 of them are in a palette that no straight line per colour channel joins to the drawing's first one
   within 10 levels (3538 drawings): pass 2 will leave those in pass 1. In 1620 drawings none of the 15 other rows follows: there the 16 rows
   are not a fade.
+- **In the game** (Mac mini M4, OpenGL, 4x, hidden window, pass 1, `tools/run/hd_look.py`): of the textured shapes drawn over two seconds,
+  68 %, 74 % and 73 % came from the pack at three views of the Artisans world, 85 % and 79 % in Stone Hill (level 11); 49.5 to 49.8 pictures a
+  second of 50; the program held 691 to 872 MB; the engine loaded the 5474 pictures before play (33.7 MiB, 135 ms). Stone walls show smoother
+  edges than without the pack; the grass shows no change to the eye. No speed with a real window, and no whole game, measured.
+- **Not served** (of the textures the engine wrote on the same way, 1662 on the two levels' uploads): 1471 are whole inside one picture, 51
+  only in part (mostly water-like squares whose position scrolls), 95 have none (squares the disc reading does not name), 43 are of 256 colours
+  and 5 see-through 16 colour ones, which the tool does not make. 246 more are from other uploads (menus, title).
 
 ## Other ports of this game (read 2026-12-26; nothing copied from either)
 

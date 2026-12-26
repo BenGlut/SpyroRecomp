@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """selftest_dualpass.py: dualpass.py on made-up drawings, without a disc, without the AI. Some seconds. Contains no game data."""
-import os, subprocess, sys, tempfile, zlib
+import multiprocessing, os, subprocess, sys, tempfile, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dualpass as d
 
@@ -57,8 +57,29 @@ def test_textures(tmp):
     kit = os.path.join(tmp, 'kit'); t = d.Tool('Self test', 'selftest_dualpass.py', 1, 'replacements', None, config='X: 1\n'); os.makedirs(os.path.join(kit, 'replacements')); open(os.path.join(kit, 'replacements', 'texupload-1.png'), 'w').close()
     d.write_ini(t, kit, 2); assert sorted(os.listdir(kit)) == ['config.yaml', 'made.txt', 'replacements'] and d.info(t, kit) == (1, 2) and d.untouched(t, kit)
 
+def test_follow(tmp):
+    """one index picture for every palette: two parts, left and right, each with its own palette"""
+    disc = ball(16, 6, 1); px = tuple((16 if n % 16 > 7 else 0) + (v and 1 + (n // 16 > 7)) for n, v in enumerate(disc)); pal = (0, 0x1F, 0x3E0, 0x7FFF) + (0,) * 12 + (0, 0x7C00, 0x3FF, 0x421) + (0,) * 12
+    a = d.Art(16, 16, px, pal, follow=16); rows = d.plain(a); assert isinstance(rows, d.Kept)
+    own = lambda rows: all(v >> 4 == px[(y // 4) * 16 + x // 4] >> 4 for y, r in enumerate(rows) for x, v in enumerate(r)); assert own(rows.rows()) and {v for r in rows.rows() for v in r} == {0, 1, 2, 16, 17, 18}
+    big = d.dyed(rows.rows(), pal); near = [bytes(min(v + 5, 255) if k % 4 < 3 else v for k, v in enumerate(r)) for r in big]; assert d.back(a, near) == rows.rows(), 'a small change of colour keeps the entry'
+    data = bytes((px[i] & 15) | (px[i + 1] & 15) << 4 for i in range(0, 256, 2)); f = os.path.join(tmp, 'car.png'); assert d.write_sheet((f, 4, 16, data, 0, None, [((0, 0, 16, 16), rows)], None)) == 1
+    w, h, c, p = d.read_png(f); assert (w, h) == (64, 64) and p[::4] == b''.join(bytes(v & 15 for v in r) for r in rows.rows())
+    one = d.Art(8, 8, ball(8, 3, 1), (0, 0x1F, 0x1F), follow=1); assert {v for r in d.plain(one).rows() for v in r} == {0, 1}, 'an entry that the drawing does not use is not taken'
+    # the whole second half, with a stand-in for the AI: the index picture is written again from its picture
+    keep = d.cards, d.try_card, d.ask_ai; new = os.path.join(tmp, 'new'); work = os.path.join(tmp, 'work'); os.makedirs(new); os.makedirs(work)
+    def ai(exe, card, src, dst, say, state):
+        for n in os.listdir(src): w, h, c, b = d.read_png(os.path.join(src, n)); d.png(os.path.join(dst, n), w * 2, h * 2, b''.join(q * 2 for q in (b''.join(b[i:i + 4] * 2 for i in range(y * w * 4, (y + 1) * w * 4, 4)) for y in range(h))))
+        return 0, ''
+    d.cards, d.try_card, d.ask_ai = lambda *_: [(0, 'none')], lambda *_: None, ai
+    try:
+        crc = zlib.crc32(data); sheets = {crc: dict(w=4, h=16, data=data, put={}, index=(0, {(0, 0, 16, 16): 0}))}; say = d.Report(False)
+        with multiprocessing.Pool(1) as pool: rows = d.pack_1([a], sheets, new, say, pool, 0, .1); f = os.path.join(new, '%08x-index.png' % crc); os.remove(f); n, bad, err, _ = d.pack_2(TOOL, None, [a], sheets, rows, new, say, work, pool, .1, .2, .3)
+        assert (n, bad, err, os.listdir(new)) == (1, 0, None, [os.path.basename(f)]) and set(d.read_png(f)[3][::4]) == {0, 1, 2}
+    finally: d.cards, d.try_card, d.ask_ai = keep
+
 if __name__ == '__main__':
     if len(sys.argv) > 1: d.run(TOOL)
     else:
-        with tempfile.TemporaryDirectory() as t: test(t); test_textures(t)
+        with tempfile.TemporaryDirectory() as t: test(t); test_textures(t); test_follow(t)
         print('dualpass.py: OK')
