@@ -23,8 +23,8 @@ def main(wad_path, out):
         if not size or body.count(struct.pack('<I', 0x03E00008)) < 1:
             raise SystemExit(f'member {member} holds no code')
         seen.add((load, hashlib.sha256(body).hexdigest()))
-        item = dict(file='WAD.WAD', file_offset=hex(offset), base=hex(load), address=hex(load), size=hex(size), load_addr=hex(load),
-                    sha256=hashlib.sha256(body).hexdigest())
+        # the pipeline names an extent by file, address and size: the address is the place in WAD.WAD, or two levels of one size share a name
+        item = dict(file='WAD.WAD', base='0x0', address=hex(offset), size=hex(size), load_addr=hex(load), sha256=hashlib.sha256(body).hexdigest())
         if entries:
             item['entries'] = entries
         extents.append(item)
