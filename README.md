@@ -84,7 +84,7 @@
 | <img src="docs/readme/i-speed.svg" width="24" height="24" alt=""> | **Speed** | The original speed of the European disc, measured during 30 minutes without a stop |
 | <img src="docs/readme/i-start.svg" width="24" height="24" alt=""> | **Sound** | Music from the disc, at the disc's level; no gap in the measured runs |
 | <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **Memory card** | The fairy saved the game, and it was loaded again after a restart |
-| <img src="docs/readme/i-region.svg" width="24" height="24" alt=""> | **Languages** | English was played. The other four of the disc are not tested |
+| <img src="docs/readme/i-region.svg" width="24" height="24" alt=""> | **Languages** | English was played. In French, German, Spanish and Italian the title, the memory card screens and the pause menu were looked at |
 | <img src="docs/readme/i-disc.svg" width="24" height="24" alt=""> | **BIOS** | None to find: the free OpenBIOS is built in |
 
 This is an **early version**. A script played it on macOS (Apple Silicon); **no person has played it yet**, and a real controller

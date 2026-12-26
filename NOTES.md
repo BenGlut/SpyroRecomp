@@ -38,6 +38,8 @@ the window hidden, sound to a dummy device.
 
 - **Buttons** (looked at on screen): Cross jumps and, pressed again in the air, glides; Square charges; Circle breathes fire; Triangle looks
   around; L1 and R1 roll; L2 and R2 turn the camera; Select shows the count; Start pauses.
+- **Language:** at the title, Down to the language line, then Left or Right. `tools/run/languages.py` pictured French, German, Spanish and
+  Italian (title, memory card screens, pause menu in the game), 0 unknown code.
 - **Stone Hill** (level 11): the start is at (133146, 121801). The way home is the golden pad "Return Home" behind the last dragon, the
   object of class 9 at (141312, 171622, 20480). Walking onto it gives state 1, the screen "Returning Home", then level 10.
 

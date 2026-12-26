@@ -10,7 +10,7 @@ while time.time() < end and u32(STATE) != TITLE: press('START', after=90)
 if u32(STATE) != TITLE: fail('no title')
 frames(300); tap('START', 200, 'menu')
 press('DOWN', after=60)                                   # onto the language line
-for i in range(n): press('CROSS', after=120)
+for i in range(n): press('RIGHT', after=120)                 # the line shows arrows: left and right change the language
 frames(100); note(f'lang-{n}-title')
 press('UP', after=60); tap('CROSS', 450, f'lang-{n}-card'); tap('CROSS', 450, f'lang-{n}-slots')
 tap('CROSS', 200, f'lang-{n}-loading'); level()

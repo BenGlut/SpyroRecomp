@@ -10,7 +10,9 @@ fairy and loading that save, 30 minutes without a stop at full speed, into Stone
 "Exit Level", then a save and its loading. Stone Hill was also finished (its exit, then home) by a script that
 tried again from save states: not in one run.
 
-**Not tested:** a level finished in one run, the other levels and bosses, languages other than English, Windows, Linux.
+French, German, Spanish and Italian show their title, memory card and pause screens.
+
+**Not tested:** a level finished in one run, the other levels and bosses, play in other languages than English, Windows, Linux.
 
 Changes: CHANGELOG.md.
 TO CHECK: the line above on what runs is not yet measured from the kit.

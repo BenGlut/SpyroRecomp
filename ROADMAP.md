@@ -9,6 +9,7 @@
 - Stone Hill finished: its exit reached and the way home taken, by a script that tried again from save states.
 - 30 minutes without a stop at the original speed; no code met that was not translated.
 - The music's level against the disc's own.
+- French, German, Spanish and Italian: title, memory card screens and pause menu.
 
 ## Next
 
@@ -16,7 +17,7 @@
 - The kits made by GitHub, installed as a new player would.
 - A person playing, with a controller and speakers.
 - Windows and Linux played.
-- The other levels and the bosses; French, German, Spanish and Italian.
+- The other levels and the bosses; French, German, Spanish and Italian played.
 
 ## Later
 
