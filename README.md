@@ -26,10 +26,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/hero.jpg" alt="Spyro in the Artisans home world" width="760">
+  <img src="docs/readme/hero.webp" alt="Spyro in the Artisans home world. A line moves across the picture: the resolution of the console on its left, the recompiled game on its right" width="880">
 </p>
 
-<p align="center"><sub>Recorded from this port.</sub></p>
+<p align="center"><sub>Recorded from this port, 25 pictures a second as on the console. Left of the line: the resolution of the console. Right: the recompiled game, 4x.</sub></p>
 
 <div align="center">
 
@@ -38,6 +38,20 @@
 | **No BIOS to find** | **Original speed** | **Music from your disc** | **Europe (PAL)** |
 
 </div>
+
+<p align="center">
+  The guide in your language:
+  <a href="https://benglut.github.io/Recomp-Playstation-Games-PSX/games/spyro-the-dragon/">English</a> ·
+  <a href="https://benglut.github.io/Recomp-Playstation-Games-PSX/fr/games/spyro-the-dragon/">Français</a> ·
+  <a href="https://benglut.github.io/Recomp-Playstation-Games-PSX/de/games/spyro-the-dragon/">Deutsch</a> ·
+  <a href="https://benglut.github.io/Recomp-Playstation-Games-PSX/es/games/spyro-the-dragon/">Español</a> ·
+  <a href="https://benglut.github.io/Recomp-Playstation-Games-PSX/it/games/spyro-the-dragon/">Italiano</a> ·
+  <a href="https://benglut.github.io/Recomp-Playstation-Games-PSX/pt/games/spyro-the-dragon/">Português</a> ·
+  <a href="https://benglut.github.io/Recomp-Playstation-Games-PSX/pl/games/spyro-the-dragon/">Polski</a> ·
+  <a href="https://benglut.github.io/Recomp-Playstation-Games-PSX/ru/games/spyro-the-dragon/">Русский</a> ·
+  <a href="https://benglut.github.io/Recomp-Playstation-Games-PSX/zh/games/spyro-the-dragon/">中文</a> ·
+  <a href="https://benglut.github.io/Recomp-Playstation-Games-PSX/ja/games/spyro-the-dragon/">日本語</a>
+</p>
 
 > [!IMPORTANT]
 > **You need your own copy of the game.** This project contains no game code or data
