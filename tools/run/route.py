@@ -35,6 +35,6 @@ tap('SELECT', 200, 'status'); tap('SELECT', 100, 'status-closed'); tap('START', 
 playing()
 a, t = frame(), time.time(); time.sleep(5); print(f'{(frame() - a) / (time.time() - t):.1f} VBlanks a second in the level')
 report()
-try: print('save on card 1:', b'BESCES-01438' in open(f'{W}/saves-test/card1.mcd', 'rb').read(0x2000))
+try: print('save on card 1:', b'BESCES-01438' in open(CARD, 'rb').read(0x2000))
 except OSError as e: print('no memory card:', e)
 print('ROUTE OK: now look at logs/shots')

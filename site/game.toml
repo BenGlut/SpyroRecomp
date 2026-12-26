@@ -63,7 +63,7 @@ state = "Run by test scripts on macOS"
 
 [[status]]
 area = "30 minutes without a stop"
-state = "Passed on macOS by script, at full speed"
+state = "Run on macOS by script at full speed, with 14 short sound gaps"
 
 [[status]]
 area = "Levels and bosses"

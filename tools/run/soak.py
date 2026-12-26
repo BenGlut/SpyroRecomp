@@ -3,18 +3,19 @@
 when the card has none), the Artisans home world, then random moves. A dragon being freed is watched, the fairy is answered "Continue".
 Every 30 seconds: game pictures a second, sound gaps, unknown code, code run by the interpreter, memory. Fails on a stop, a slow half minute, a new
 sound gap or unknown code. Start it with tools/run/run.sh build-release tools/run/soak.py 30"""
-import random, subprocess, sys, time
+import os, random, subprocess, sys, time
 from spyro import *
 
 if len(sys.argv) < 2: sys.exit(__doc__)
 MINUTES = float(sys.argv[1]); random.seed(1998)
 print('video:', call('vblank_rate'))
 load_game() if card_has_save() else new_game()
+TAP = int(os.environ.get('SOUND_TAP', 2))        # 2: what goes to the sound device; 0: what the game makes, before the player's volume
 def sound():
     a = call('audio_stats'); o = a.get('out', {})
-    return o.get('underruns', 0), o.get('overflow_drops', 0), a['taps'][2]['audible']
+    return o.get('underruns', 0), o.get('overflow_drops', 0), a['taps'][TAP]['audible']
 def memory():
-    pid = subprocess.check_output(['lsof', '-t', '-iTCP:4377', '-sTCP:LISTEN'], text=True).split()[0]
+    pid = subprocess.check_output(['lsof', '-t', f'-iTCP:{os.environ.get("PSX_PORT") or 4377}', '-sTCP:LISTEN'], text=True).split()[0]
     return int(subprocess.check_output(['ps', '-o', 'rss=', '-p', pid], text=True)) // 1024
 
 # (buttons, frames, weight): mostly running about, with jumps, flames, charges and camera turns

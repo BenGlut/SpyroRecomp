@@ -3,6 +3,7 @@
 # A game run is heavy: tools/heavy_lock.sh spyro-first tools/run/run.sh build-release tools/run/first_run.py
 # Started over SSH the game may get no window: it is then started again with --headless. The pictures come from the game's video memory, and it runs
 # as fast as it can: no speed measured there counts. GAME_WINDOW=--headless asks for that at once.
+# RENDERER=software|opengl: draw with that renderer instead of the player's setting.
 # PSX_VSYNC=0: with the screen of the computer asleep, a picture that waits for the screen never comes and the game stops after a few frames.
 # PSX_X_INPUT_INJECT_FULL=1: the script may plug the pads in; without it a computer with no pad gives the game none.
 source "$(dirname "$0")/env.sh"; DIR="$1"; SCRIPT="$2"; shift 2; rm -rf logs/shots logs/walk; mkdir -p logs/shots saves-test
@@ -13,7 +14,7 @@ listening && { echo "port 4377 is in use"; exit 1; }
 CUE="$(ls ISO/*.cue | head -1)"; G=""; trap '[ -n "$G" ] && { kill $G 2>/dev/null; wait $G 2>/dev/null; }' EXIT
 start() {                                   # 0 = the game runs and its debug server listens
   echo "window: $1"
-  ( cd "$DIR" && exec ./Spyro_the_Dragon --no-launcher "$1" --game game.toml --disc "$W/$CUE" --memcard-dir "$W/saves-test" --debug-port 4377 ) > logs/game.log 2>&1 &
+  ( cd "$DIR" && exec ./Spyro_the_Dragon --no-launcher "$1" --game game.toml --disc "$W/$CUE" --memcard-dir "$W/saves-test" --debug-port 4377 ${RENDERER:+--renderer "$RENDERER"} ) > logs/game.log 2>&1 &
   G=$!
   for _ in $(seq 120); do listening && return 0; kill -0 $G 2>/dev/null || return 1; sleep 0.5; done
   return 1

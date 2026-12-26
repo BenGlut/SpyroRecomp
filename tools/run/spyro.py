@@ -49,9 +49,10 @@ def playing(frames_needed=200, limit=150):
         else: since = None
         frames(20)
     fail(f'the game did not come back to playing: state {u32(STATE)}')
+CARD = os.environ.get('CARD') or f'{W}/saves-test/card1.mcd'     # memory card one of the running game
 def card_has_save():
     """True when memory card one holds the game's save file."""
-    try: return b'BESCES-01438' in open(f'{W}/saves-test/card1.mcd', 'rb').read(0x2000)
+    try: return b'BESCES-01438' in open(CARD, 'rb').read(0x2000)
     except OSError: return False
 def title(limit=180):
     """From the start of the program: press START until the title answers, then open the three slots of memory card one.

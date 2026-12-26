@@ -40,12 +40,22 @@ the window hidden, sound to a dummy device.
   around; L1 and R1 roll; L2 and R2 turn the camera; Select shows the count; Start pauses.
 - **Language:** at the title, Down to the language line, then Left or Right. `tools/run/languages.py` pictured French, German, Spanish and
   Italian (title, memory card screens, pause menu in the game), 0 unknown code.
+- **The pause screen is green on purpose.** The game keeps the last picture of play as a texture and draws it back as four sprites with the
+  colour (76, 128, 64), where 128 leaves a channel as it is, then darkens the menu's box with a subtractive grey. Read from the calls that
+  reach the software renderer (`tools/run/pause_commands.py`); the software renderer and OpenGL at 1x and 4x show the same green from one
+  save state (`tools/run/pause_look.py`, pin fe461d25). Not a drawing fault.
 - **Stone Hill** (level 11): the start is at (133146, 121801). The way home is the golden pad "Return Home" behind the last dragon, the
   object of class 9 at (141312, 171622, 20480). Walking onto it gives state 1, the screen "Returning Home", then level 10.
 
-## Measured (Mac mini M4, 2026-12-26)
+## Measured (2026-12-26; on the Mac mini M4 unless said)
 
-- **30 minutes without a stop** (`tools/run/soak.py 30`, random moves from the save, nearly all of it in Stone Hill): 49.75 VBlanks a second,
+- **GitHub's macOS kit** (run 51920055905, commit fe47803), on the MacBook with `tools/run/kit.sh`. `first`: the setup by clicks ("Generate &
+  rebuild", "Confirm BIOS and Disc", PLAY), the game running 14 minutes after opening it; New Game, the fairy saves, quit, start again, load:
+  49.7 and 49.9 VBlanks a second, 0 unknown code, 0 underruns. `soak` (real sound device, volume 0): 30.0 minutes, 49.68 VBlanks a second,
+  slowest half minute 48.44, 0 unknown code, 14 underruns: 1 at 62 s, 13 between 646 and 770 s, none in the 17 minutes after. Both times the
+  game's resident memory fell (628 to 499 MB, 590 to 483 MB): the Mac was probably short of memory, not proven. The script walked into
+  level 12, a night level, and stayed there from about 750 s.
+- **30 minutes without a stop on the Mac mini** (`tools/run/soak.py 30`, random moves from the save, nearly all of it in Stone Hill): 49.75 VBlanks a second,
   slowest half minute 49.71; 0 sound underruns; 0 calls to code nobody translated. 147,678,174 instructions ran in the interpreter; the speed
   stayed full. Memory 540 to 635 MB.
 - **Save and load:** the fairy's "Save Game" answers "Save successful"; after a restart the slot shows 1 dragon, and the loaded game shows

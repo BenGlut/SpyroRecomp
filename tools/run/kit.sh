@@ -1,0 +1,64 @@
+#!/bin/bash
+# kit.sh first <kit.zip> <new folder>   GitHub's macOS kit as a new player gets it, by clicks in its windows: unzip, open, "Generate & rebuild",
+#                                       "Confirm BIOS and Disc", PLAY; New Game, the first dragon, the fairy saves; quit, open again, PLAY, load.
+# kit.sh soak <built kit folder> <min>  open it, PLAY, load that save and play at normal speed on the real sound device, the volume at 0.
+# The disc is given with --disc at the first opening: the system's file window cannot be scripted. Windows hidden. Pictures in logs/kit.
+# Heavy: first through tools/heavy_lock.sh, soak through shared/alone.sh (it measures speed and sound).
+source "$(dirname "$0")/env.sh"; MODE="$1"; L="$W/logs/kit"; CUE="$W/$(ls ISO/*.cue | head -1)"; mkdir -p "$L" logs/shots logs/ram
+busy() { lsof -nP -iTCP:4377 -sTCP:LISTEN >/dev/null 2>&1; }
+busy && { echo "port 4377 is in use: another game of this project runs"; exit 1; }
+R=""; stop() { [ -n "$R" ] && { kill $R 2>/dev/null; wait $R 2>/dev/null; }; R=""; }; trap stop EXIT
+open_kit() {                       # open_kit <name> <seconds to wait> <launcher script> [arguments]: what a player's double click does
+  local name="$1" limit="$2" script="$3" t; shift 3; t=$(date +%s); rm -f "$L/$name"-*.png
+  ( cd "$K" && exec env -i HOME="$HOME" USER="$USER" TERM=xterm TMPDIR="$TMPDIR" PSX_VSYNC=0 LNG_TEST_HIDDEN=1 PSX_HIDDEN_WINDOW=1 \
+      PSX_DEBUG_SERVER=1 PSX_X_INPUT_INJECT_FULL=1 ${SILENT:+SDL_AUDIO_DRIVER=dummy SDL_AUDIODRIVER=dummy} LNG_SCRIPT="$script" \
+      zsh -lc 'exec ./Spyro_the_Dragon "$@"' kit "$@" ) > "$L/$name.log" 2>&1 & R=$!
+  PSX_PORT=""
+  while [ $(( $(date +%s) - t )) -lt "$limit" ]; do
+    sleep 2
+    [ -f "$L/$name-1.png" ] && [ ! -f "$L/$name-0-first-window.png" ] && { sleep 1; cp "$L/$name-1.png" "$L/$name-0-first-window.png"; }
+    PSX_PORT=$(lsof -nP -a -p $R -iTCP -sTCP:LISTEN 2>/dev/null | sed -n 's/.*:\([0-9]*\) (LISTEN)/\1/p' | head -1)
+    [ -n "$PSX_PORT" ] && { export PSX_PORT; echo "$name: the game runs $(( $(date +%s) - t )) s after opening (debug port $PSX_PORT)"; return 0; }
+    kill -0 $R 2>/dev/null || break
+  done
+  echo "FAILED: $name: the game did not start"; grep -v audiodiag "$L/$name.log" | tail -15 | cut -c1-200; exit 1
+}
+play() { echo "wait:120;shot:$L/$1-1.png;click:969,820;wait:54000"; }           # the PLAY button of the launcher
+saved() {                          # C: the memory card of the kit that holds the game's save file
+  local f; C=""
+  for f in $(find "$K" -name card1.mcd); do head -c 8192 "$f" | grep -q BESCES-01438 && { C="$f"; return 0; }; done
+  return 1
+}
+route() {                          # route <name> <script> [arguments]: drive the running game; its pictures go to logs/kit/<name>
+  local name="$1" rc; shift; rm -rf logs/shots; mkdir -p logs/shots
+  "$PY" "$@" > "$L/route-$name.log" 2>&1; rc=$?; rm -rf "$L/$name"; cp -R logs/shots "$L/$name"
+  grep -E -v "^savestate|replay" "$L/route-$name.log" | cut -c1-200 | tail -${TAIL:-14}; [ $rc = 0 ] || exit $rc
+}
+case "$MODE" in
+first)
+  Z="$2"; K="$3"; [ -e "$K" ] && { echo "$K exists"; exit 2; }; rm -rf "$L"/open* "$L"/again*
+  mkdir -p "$K" && unzip -q "$Z" -d "$K" || exit 1
+  SILENT=1 open_kit open 1500 "wait:120;shot:$L/open-1.png;click:374,783;wait:600;shot:$L/open-2.png;click:483,759;wait:600;shot:$L/open-3.png;click:969,820;wait:54000" --disc "$CUE"
+  CARD="$K/saves/card1.mcd" route new tools/run/route.py new; stop; sleep 3
+  saved || { echo "FAILED: no save on the card"; exit 1; }
+  echo "the save is in ${C#$K/}"
+  SILENT=1 open_kit again 120 "$(play again)"                # no --disc: the choice must have been kept
+  CARD="$C" route load tools/run/route.py load; stop
+  echo "KIT FIRST OK" ;;
+soak)
+  K="$2"; MIN="$3"; saved || { echo "FAILED: this kit holds no save: run 'first' before"; exit 1; }
+  [ -f "$K/build-release/settings.toml" ] || : > "$K/build-release/settings.toml"          # no sound out of this computer
+  for f in $(find "$K" -name settings.toml); do "$PY" - "$f" <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+if re.search(r'(?m)^volume\s*=', s): s = re.sub(r'(?m)^volume\s*=.*$', 'volume = 0', s)
+elif '[audio]' in s: s = s.replace('[audio]', '[audio]\nvolume = 0')
+else: s += '\n[audio]\nvolume = 0\n'
+open(p, 'w').write(s)
+PY
+  echo "volume 0 in ${f#$K/}"; done
+  open_kit soak 120 "$(play soak)"
+  CARD="$C" SOUND_TAP=0 TAIL=80 route soak tools/run/soak.py "$MIN"; stop
+  echo "KIT SOAK OK" ;;
+*) sed -n 2,6p "$0"; exit 2 ;;
+esac

@@ -1,5 +1,5 @@
-import json, socket, sys
-def call(cmd, tcp_port=4377, **kw):  # 'port' is a server field (pad port), not the TCP port
+import json, os, socket, sys
+def call(cmd, tcp_port=int(os.environ.get('PSX_PORT') or 4377), **kw):  # 'port' is a server field (pad port), not the TCP port
     global held
     kw['cmd'] = cmd
     if cmd == 'set_input' and 'buttons' in kw: held = int(kw['buttons'], 16)
