@@ -352,7 +352,9 @@ class Art:
     line: a function(art) that draws the outline in its own way, as outline() cut into rows; None = the usual one. more: free, for the game's tool.
     follow = 1: the AI's picture too is drawn back to the entries of the palette, so that the sheet's index picture follows every palette (a fade, a
     flash): put may stay empty. follow = 16: the same, for a drawing that takes several palettes of 16, one for each part (the skin of a car):
-    px = part * 16 + entry, pal = these palettes one after the other; no dot takes the entry of another part. Not with blend(). Give a palette whose colours differ well: entries that look the same are told apart by the texels around"""
+    px = part * 16 + entry, pal = these palettes one after the other; no dot takes the entry of another part. Not with blend(). Give a palette whose colours differ well: entries that look the same are told apart by the texels around.
+    For a sheet only. redraw: the same for one picture a texture, see texture()"""
+    redraw = False
     def __init__(self, w, h, px, pal, around=None, m=0, small=False, flat=True, line=None, more=None, follow=0):
         self.w, self.h, self.px, self.pal, self.around, self.m, self.small, self.flat, self.line, self.more, self.follow = w, h, px, pal, around, m, small, flat, line, more, follow
 
@@ -533,10 +535,11 @@ def opposite(col, w, h):
 
 def solid(a): return None
 def around(w, h, across, down): return [y % h if down else min(max(y, 0), h - 1) for y in range(-PAD, h + PAD)], [x % w if across else min(max(x, 0), w - 1) for x in range(-PAD, w + PAD)]
-def texture(w, h, px, pal):
-    """the Art of a texture that stands alone: wrapped where it repeats, its holes filled for the AI, its outline kept apart in more"""
+def texture(w, h, px, pal, redraw=False):
+    """the Art of a texture that stands alone: wrapped where it repeats, its holes filled for the AI, its outline kept apart in more.
+    redraw: a palette that a straight line cannot follow (see follow()) takes the AI's picture drawn back to the entries, instead of keeping pass 1"""
     px = tuple(px); col = [pal[i] for i in px]; joins = opposite(col, w, h); iy, ix = around(w, h, *joins)
-    return Art(w, h, px, pal, [v or 0x8000 for v in (lambda f: [f[y * w + x] for y in iy for x in ix])(filled(col, w, h))], PAD, line=solid, more=joins)
+    a = Art(w, h, px, pal, [v or 0x8000 for v in (lambda f: [f[y * w + x] for y in iy for x in ix])(filled(col, w, h))], PAD, line=solid, more=joins); a.redraw = redraw; return a
 def filled(col, w, h): return fill(list(col), w, h) if col.count(0) not in (0, w * h) else col
 def holes(px, pal):
     """which of its entries are empty: two palettes may share an art only when this is the same for both"""
@@ -578,13 +581,21 @@ def follow(a, pal):
         out.append(bytes(min(max(round(y + f * (c - x)), 0), 255) for c in range(256)))
     return out
 
+def told_apart(a, pal):
+    """can the AI's picture be drawn back to entries for this palette? Not when two entries look the same in the drawing's own and differ in this one"""
+    f = lambda c: (c & 31, c >> 5 & 31, c >> 10 & 31); far = lambda p, q: max(abs(i - j) for i, j in zip(f(p), f(q))); use = [i for i in sorted(set(a.px)) if a.pal[i]]
+    return not any(far(a.pal[i], a.pal[j]) < 2 and far(pal[i], pal[j]) > 3 for n, i in enumerate(use) for j in use[:n])
+
 def texture_2(job):
     """pass 2 of a texture in each of its palettes -> how many pictures were written"""
-    a, out, names, alphas, rows, shades = job; b = b''.join(rows); n = 0
+    a, out, names, alphas, rows, shades = job; b = b''.join(rows); n = 0; entries = None
     for (name, pal, _), alpha in zip(names, alphas):
         level = [None] * 3 if pal is None or pal == a.pal else follow(a, pal)
-        if level is None: continue
-        rgba = bytearray(b); rgba[3::4] = zlib.decompress(alpha)
+        if level is None:
+            if not a.redraw or not told_apart(a, pal): continue
+            entries = entries or back(a, rows); level = [None] * 3; rgba = bytearray(b''.join(dyed(entries, pal)))
+        else: rgba = bytearray(b)
+        rgba[3::4] = zlib.decompress(alpha)
         for k in range(3):
             if level[k]: rgba[k::4] = rgba[k::4].translate(level[k])
             if shades: rgba[k::4] = rgba[k::4].translate(shades)

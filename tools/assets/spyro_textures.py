@@ -41,6 +41,7 @@ class Disc:
         return b''.join(self.sector(lba + n) for n in range((size + 2047) // 2048))[:size]
 
 LEVELS = range(22, 92, 2)           # the level data members of WAD.WAD
+TITLE = 3                           # the title screen's flight: built like a level, with one upload only, the upper one
 HALF = 0x40000                      # one upload: 512 x 256 words
 
 def part(member, i):
@@ -67,16 +68,16 @@ def records(member):
         seen.add(((page & 15) * 256 - 2048 + a, (256 if page & 16 else 0) + b, e - a + 1, f - b + 1, clut, 4))
     return out + sorted(seen)
 
-def textures(member):
-    """-> (the 512 KB of video memory, [hash of the upper half, of the lower half], {(x, y, w, h, bits): [palette, ...]})
+def textures(member, halves=2):
+    """-> (the 512 KB of video memory, [hash of each upload: the upper half, the lower half], {(x, y, w, h, bits): [palette, ...]})
     A palette is 32 bytes (4 bits) or 512 (8 bits). With 4 bits the 16 rows from a row that divides by 16 are the fog's fades of one palette,
     the first one in full colour; a palette of 256 colours stands alone."""
-    image = part(member, 0)[:2 * HALF]
-    if len(image) != 2 * HALF: raise ValueError('a level without its textures')
-    hashes = ['%016X' % xxh3(image[:HALF]), '%016X' % xxh3(image[HALF:])]; out = {}
+    image = part(member, 0)[:halves * HALF]
+    if len(image) != halves * HALF: raise ValueError('a level without its textures')
+    hashes = ['%016X' % xxh3(image[k * HALF:(k + 1) * HALF]) for k in range(halves)]; image += bytes(2 * HALF - len(image)); out = {}
     for x, y, w, h, clut, bits in records(member):
         cx, cy, n = (clut & 63) * 16 - 512, clut >> 6, 1 << bits
-        if cx < 0 or cx + n > 512 or x + w > 8192 // bits or y // 256 != (y + h - 1) // 256: continue
+        if cx < 0 or cx + n > 512 or x + w > 8192 // bits or y // 256 != (y + h - 1) // 256 or y // 256 >= halves: continue
         rows = out.setdefault((x, y, w, h, bits), {})
         for f in range(16 if bits == 4 and cy % 16 == 0 else 1):
             pal = image[((cy + f) * 512 + cx) * 2:((cy + f) * 512 + cx + n) * 2]

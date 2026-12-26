@@ -98,17 +98,28 @@ the window hidden, sound to a dummy device.
   textures the engine wrote on the two levels matched its record's own row.
 - Other faces (the second kind of record) are the console's usual four corners, anywhere in the member.
 - `tools/assets/spyro_hdpack.py` makes a pack from this; `tools/run/tex_study.py` and `tools/run/vram_find.py` are how it was found. It only reads
-  the disc: the two passes and the pack are `tools/assets/dualpass.py`, the common tool of the ports, copied from its commit `c65e8a1` (correct it
+  the disc: the two passes and the pack are `tools/assets/dualpass.py`, the common tool of the ports, copied from its commit `3e7b4f0` (correct it
   there, never here).
 - **Pack, measured on this Mac** (levels 22 and 24, pass 1): 4244 pictures (2354 of 16 colours, 1890 of 256), 9 seconds with 2 processes, 17 MB.
   All 35 levels: 80420 pictures (44175 and 36245) on 41471 drawings; 5326 of them (853 drawings) are in a palette that no straight line per
-  colour channel joins to the drawing's first one within 10 levels: pass 2 will leave those in pass 1. (A first reading took the 8 bit
+  colour channel joins to the drawing's first one within 10 levels. (A first reading took the 8 bit
   records for 4 bit ones: it made 5474 pictures for the two levels, 3120 of them never drawn.)
+- **The faded palettes that follow no line** (5375 pictures of 81363 with the title): the common tool can draw the AI's picture back to the
+  colour numbers and colour it with such a palette (`redraw`). Compared with the AI on samples, original / pass 1 / redraw, enlarged: better on
+  drawings with shapes (eyes, frames, teeth), worse or no better on grain, where it makes blotches. The pack asks for it when two
+  neighbouring texels have the same colour number at least 45 times in 100: 958 pictures (157 of the 763 of the Artisans world), the others
+  stay at pass 1. Thin light rims appear around some shapes.
 - **In the game** (Mac mini M4, OpenGL, 4x, hidden window, pass 1, levels 22 and 24, `tools/run/hd_look.py`): of the textured shapes drawn
   over two seconds, 98 %, 97 % and 97 % came from the pack at three views of the Artisans world, 96 % and 98 % in Stone Hill (level 11); 49.6
   to 49.8 pictures a second of 50; the program held 627 to 802 MB; the engine loaded the 4244 pictures before play (22.5 MiB, 89 ms). Before
   the 256 colour textures were made, the same views gave 68, 74, 73, 85 and 79 %. No speed with a real window, and no whole game, measured.
-- **What the tool does not make:** see-through 16 colour textures, anything outside the level data members (title, menus), squares that the
+- **The title screen's flight** (member 3) is built like a level with one upload only, the upper one: the pack reads it too (943 pictures).
+  Screen by screen in the game (mini, pass 1, `tools/run/hd_count.py`): from power on to the title 87 % of the textured shapes from the pack,
+  title 90 %, menu 98 %, memory card 97 %, save slots 96 %, Artisans 98 %, Stone Hill 98 %, level 21 (Peace Keepers) 94 % and 91 %.
+- **After a save state is loaded, the original textures show** until the game loads new ones. The engine writes what it needs to restore them
+  (`.hdres`) only for packs with a `Hashes.ini`, not for packs of one picture a texture (`gpu_hd_textures_residency_save` returns 0). So a
+  film or a count that loads a state shows no HD. Not corrected here: it is the framework's.
+- **What the tool does not make:** see-through 16 colour textures, menu pictures outside the level data members, squares that the
   disc reading does not name and squares whose position scrolls (water). `tools/run/tint.py` makes a copy of a pack that shows on screen which
   surfaces it serves.
 
