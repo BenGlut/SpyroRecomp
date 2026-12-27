@@ -132,7 +132,7 @@ the window hidden, sound to a dummy device.
   Screen by screen in the game (mini, pass 1, `tools/run/hd_count.py`): from power on to the title 87 % of the textured shapes from the pack,
   title 90 %, menu 98 %, memory card 97 %, save slots 96 %, Artisans 98 %, Stone Hill 98 %, level 21 (Peace Keepers) 94 % and 91 %,
   level 31 (Magic Crafters) 94 % and 98 %, level 51 (Dream Weavers) 97 % and 94 %. Memory on that route: 1,032 MB at most.
-- **After a save state is loaded** (engine with the fix below) the HD pictures show at once. The engine this project pins (54d44ba7) does not
+- **After a save state is loaded** (engine with the fix below) the HD pictures show at once. The engine this project pins (a10dd7b4) does not
   have the fix: there the original textures show until the game loads new ones, because `.hdres`, the file beside a state that restores them,
   was written only for packs with a `Hashes.ini`. Fix: branch `hdres-hashed` of the framework (0b0046d5 on ce5a9dee, 696dca5a on 64014b5e),
   local, not yet in the common engine. Measured on the Mac mini M4 (release build, OpenGL, 4x, hidden window, pass 1): save in Stone Hill,

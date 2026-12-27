@@ -23,6 +23,8 @@ Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the p
   version, and saves and mods stay. 0.1.0 had no such check.
 - On macOS, a Python from python.org without its certificates no longer leaves out one of the tools that the setup downloads.
 - A game folder that was moved after its setup can be updated.
+- On macOS, a very short gap in the sound that could come the first time a part of the game was played: the engine's cause is repaired (not
+  measured in this game yet).
 
 ## 0.1.0 - 2026-12-26
 
