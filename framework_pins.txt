@@ -1,4 +1,4 @@
-psxrecomp=4136b79e (4136b79e7c179729dbcd0ebdb274f7af30874c01) BenGlut/psxrecomp kit-common = RetroPortingToolKit/psxrecomp 5756c2ed + the commits of the earlier pin (edd0ae72) + static overlays: data entries left to the interpreter, very large regions cut in several units, enrichment searched block by block.
+psxrecomp=54d44ba7 (54d44ba784b9de3c5923c31239eabe08237693b4) BenGlut/psxrecomp kit-common-next: the pin before (4136b79e) + HD packs (the upload layouts, a picture added while the game runs, a picture sent straight to the screen, a draw over several uploads, the blend by the pack's own alpha), Playable Replays off by default, a 24-bit still under a small animation, PAL interlaced timing, the mod catalog walk that lets Play start right after an HD pack is made, downloads with a Python that has no root certificates, and the setup of a folder that was moved.
 recomp-ui=c40e9d5 (c40e9d59d172b690ccc05fec3c3f59acc91ba279) BenGlut/recomp-ui micro-machines-v3-kit = upstream 298a4c5 + 1 commit
 recomp-net=c28e239 (c28e2391e2f2cb639c08b2ff24bb030248b8cd4f)
 retcomm-rbengine=28a2a47 (28a2a472986a7d692d0378a22e756b0936413507)

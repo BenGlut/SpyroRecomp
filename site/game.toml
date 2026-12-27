@@ -24,7 +24,7 @@ linux = "Spyro_the_Dragon"
 [tools]
 macos = ["xcode-select --install", "brew install cmake ninja python"]
 windows = []
-linux = ["cmake", "ninja", "python3 (3.11 or newer)", "gcc/g++ or clang"]
+linux = ["cmake", "ninja", "python3 (3.11 or newer)", "gcc/g++ or clang", "zlib, OpenGL, X11, Wayland and sound development files"]
 
 [build]
 time = "about 9 minutes"
