@@ -39,6 +39,8 @@
 
 **Languages in the game:** 🇬🇧 English · 🇫🇷 French · 🇩🇪 German · 🇪🇸 Spanish · 🇮🇹 Italian
 
+**The disc you need:** `Spyro the Dragon (Europe, Australia) (En,Fr,De,Es,It)`, reference SCES-01438. The reference is printed on the disc and on its box.
+
 </div>
 
 <p align="center">
