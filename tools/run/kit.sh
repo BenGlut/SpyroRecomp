@@ -3,6 +3,8 @@
 #                                       "Confirm BIOS and Disc", PLAY; New Game, the first dragon, the fairy saves; quit, open again, PLAY, load.
 # kit.sh update <newer kit.zip> <folder of 'first'>   unzip over that folder and open it: the setup says why, "Generate & rebuild" builds the newer
 #                                       version, the next opening goes to the game with no setup; the save, a changed setting and a file under mods stay.
+#                                     It then sets up the same zip in <folder>-fresh and compares the two programs: an update that compiled nothing
+#                                     says it succeeded too (rule C53).
 # kit.sh soak <built kit folder> <min>  open it, PLAY, load that save and play at normal speed on the real sound device, the volume at 0.
 # The disc is given with --disc at the first opening: the system's file window cannot be scripted. Windows hidden (SHOW=1: shown, as a player
 # sees them). KIT_PATH=<dirs>: where cmake, ninja and python3 are, if a login shell does not find them. Pictures in logs/kit.
@@ -38,11 +40,15 @@ route() {                          # route <name> <script> [arguments]: drive th
   "$PY" "$@" > "$L/route-$name.log" 2>&1; rc=$?; rm -rf "$L/$name"; cp -R logs/shots "$L/$name"
   grep -E -v "^savestate|replay" "$L/route-$name.log" | cut -c1-200 | tail -${TAIL:-14}; [ $rc = 0 ] || exit $rc
 }
+sig() {                             # what a program is made of, whatever its folder: the size of its code and its symbols' names
+  echo "__text $(size -m "$1" | awk '/Section __text:/{print $3; exit}') symbols $(nm -j "$1" | sort | shasum | cut -d' ' -f1)"
+}
+setup_script() { echo "wait:120;shot:$L/$1-1.png;click:374,783;wait:600;shot:$L/$1-2.png;click:483,759;wait:600;shot:$L/$1-3.png;click:969,820;wait:54000"; }
 case "$MODE" in
 first)
   Z="$2"; K="$3"; [ -e "$K" ] && { echo "$K exists"; exit 2; }; rm -rf "$L"/open* "$L"/again*
   mkdir -p "$K" && unzip -q "$Z" -d "$K" || exit 1
-  SILENT=1 open_kit open 1500 "wait:120;shot:$L/open-1.png;click:374,783;wait:600;shot:$L/open-2.png;click:483,759;wait:600;shot:$L/open-3.png;click:969,820;wait:54000" --disc "$CUE"
+  SILENT=1 open_kit open 1500 "$(setup_script open)" --disc "$CUE"
   CARD="$K/saves/card1.mcd" route new tools/run/route.py new; stop; sleep 3
   saved || { echo "FAILED: no save on the card"; exit 1; }
   echo "the save is in ${C#$K/}"
@@ -63,8 +69,9 @@ open(p, 'w').write(s)
 PY
   mkdir -p "$K/build-release/mods"; echo "the player's own file" > "$K/build-release/mods/player-note.txt"
   card="$(shasum -a 256 "$C" | cut -d' ' -f1)"; rm -f "$L"/update* "$L"/after*
+  was="$(sig "$K/build-release/Spyro_the_Dragon")"
   unzip -o -q "$Z" -d "$K" || exit 1
-  SILENT=1 open_kit update 1800 "wait:120;shot:$L/update-1.png;click:374,783;wait:600;shot:$L/update-2.png;click:483,759;wait:600;shot:$L/update-3.png;click:969,820;wait:54000"
+  SILENT=1 open_kit update 1800 "$(setup_script update)"
   stop; sleep 3
   grep -m1 '^codegen_setup:' "$L/update.log" || { echo "FAILED: the setup did not say why it opened"; exit 1; }
   got="$(cat "$K/build-release/psx_game_version.txt" 2>/dev/null)"; [ "$got" = "$new" ] || { echo "FAILED: built version is '${got}', not $new"; exit 1; }
@@ -75,7 +82,14 @@ PY
   SILENT=1 open_kit after 120 "$(play after)"                  # the second start: the launcher and PLAY, no setup
   grep -q '^codegen_setup:' "$L/after.log" && { echo "FAILED: the setup opened again"; exit 1; }
   CARD="$C" route load tools/run/route.py load; stop
-  echo "KIT UPDATE OK: the card, the volume setting and the file under mods stayed; the second start went to the game" ;;
+  now="$(sig "$K/build-release/Spyro_the_Dragon")"; U="$K"; K="$K-fresh"; rm -rf "$K" "$L"/fresh*
+  mkdir -p "$K" && unzip -q "$Z" -d "$K" || exit 1
+  SILENT=1 open_kit fresh 1800 "$(setup_script fresh)" --disc "$CUE"; stop
+  new_one="$(sig "$K/build-release/Spyro_the_Dragon")"; K="$U"
+  printf 'before the update: %s\nafter the update:  %s\nset up anew:       %s\n' "$was" "$now" "$new_one"
+  [ "$now" = "$new_one" ] || { echo "FAILED: the updated program is not the one that a new player gets"; exit 1; }
+  [ "$now" != "$was" ] || { echo "FAILED: the program did not change"; exit 1; }
+  echo "KIT UPDATE OK: same program as a new setup; the card, the volume setting and the file under mods stayed; the second start went to the game" ;;
 soak)
   K="$2"; MIN="$3"; saved || { echo "FAILED: this kit holds no save: run 'first' before"; exit 1; }
   [ -f "$K/build-release/settings.toml" ] || : > "$K/build-release/settings.toml"          # no sound out of this computer
@@ -92,5 +106,5 @@ PY
   STOP_ON_GAP="${STOP_ON_GAP-1}" "$PY" tools/run/monitor.py "$L/monitor.log" "$K/build-release" & M=$!   # ends with the game; the first gap ends both
   CARD="$C" SOUND_TAP=0 TAIL=80 route soak tools/run/soak.py "$MIN"; stop; wait $M
   echo "KIT SOAK OK" ;;
-*) sed -n 2,9p "$0"; exit 2 ;;
+*) sed -n 2,11p "$0"; exit 2 ;;
 esac
