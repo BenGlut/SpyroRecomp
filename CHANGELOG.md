@@ -2,6 +2,28 @@
 
 Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the player, PATCH for corrections only.
 
+## 0.2.0 - not released yet
+
+### Added
+
+- DualPass HD: textures of the levels and of the title screen's flight made 4 times larger from your own disc, on your computer. Off by default,
+  on the Mods page of the launcher. OpenGL only.
+
+### Changed
+
+- "Playable Replays" is off by default (it stays on the Mods page). Files that 0.1.0 wrote in `saves/replays` may be deleted.
+- Save on the memory card before you update: do not count on a save state made with 0.1.0.
+- The program is built without the engine's diagnostic recorders: it needs less memory (333 MB against 483 MB at the end of the same
+  8 minutes on an M1 MacBook Pro, at the same speed).
+- A newer engine.
+
+### Fixed
+
+- A newer kit unpacked over an older folder now updates the game: the setup window opens and says why, "Generate & rebuild" builds the new
+  version, and saves and mods stay. 0.1.0 had no such check.
+- On macOS, a Python from python.org without its certificates no longer leaves out one of the tools that the setup downloads.
+- A game folder that was moved after its setup can be updated.
+
 ## 0.1.0 - 2026-12-26
 
 ### Added

@@ -10,7 +10,18 @@ project(Spyro_the_Dragon LANGUAGES C CXX)
 
 set(PSX_SETUP_WIZARD ON CACHE BOOL
     "First-run setup wizard + Generate & rebuild in the launcher" FORCE)
+# Without this the launcher does not make the HD pack: the switch goes on and nothing happens until Play, with no progress bar. Our only
+# preparer, mods/plugins/spyro_hd_textures.cpp, uses no window, OpenGL or main-thread service.
+set(PSX_LAUNCHER_MOD_COMMIT_WORKER_SAFE ON CACHE BOOL
+    "Run mod preparation on the launcher's worker, with progress" FORCE)
 include("${PSXRECOMP_ROOT}/runtime/runtime.cmake")
+
+# A program for players leaves out the engine's diagnostic histories: one reads the whole video memory back at each field, and together they
+# fill up to 600 MB of memory. Set after runtime.cmake, whose release mode wants every BIOS translated already, which a setup kit cannot have.
+# For development: -DPSX_BUILD_MODE=quick.
+if(NOT PSX_BUILD_MODE AND NOT PSX_DEBUG_TOOLS)
+    set(PSX_BUILD_MODE release)
+endif()
 
 # Code that the game loads later (overlays) is translated ahead of time when aot/overlays.json lists it.
 set(_overlays)
@@ -21,6 +32,7 @@ endif()
 psxrecomp_add_game_runtime(psx-runtime
     PRELOADED_MODS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/mods/preloaded"
     ENABLE_SETUP_WIZARD
+    TCP_DEBUG_RELEASE   # opens no port by itself: only PSX_DEBUG_SERVER=1 or the TCP Debug Server mod, for the tests of a kit
     WINDOW_TITLE "Spyro the Dragon"
     EXE_NAME "Spyro_the_Dragon"
     DEFAULT_GAME_CONFIG_PATH "game.toml"
@@ -32,6 +44,12 @@ psxrecomp_add_game_runtime(psx-runtime
     GEN_FULL_GLOB "generated/SCES_014.38_full_*.c"
     CODEGEN_SETUP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/codegen_setup.c"
 )
+
+# DualPass HD (spyro.hd-textures): textures made from the player's disc by tools/assets/spyro_hdpack.py, run with the Python that builds the game.
+find_package(Python3 COMPONENTS Interpreter)
+target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/mods/plugins/spyro_hd_textures.cpp")
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/mods/plugins/spyro_hd_textures.cpp" PROPERTIES
+    COMPILE_DEFINITIONS "SPYRO_PYTHON=\"${Python3_EXECUTABLE}\";SPYRO_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"")
 
 foreach(_cfg game.toml game_options.toml)
     add_custom_command(TARGET psx-runtime POST_BUILD

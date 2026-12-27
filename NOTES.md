@@ -86,6 +86,16 @@ the window hidden, sound to a dummy device.
   exit was reached after 29 tries from save states (82 seconds of running), one dragon freed on the way, "Returning Home", back in Artisans
   with 2 dragons; 0 unknown code. The pad only, memory only read. Not one unbroken run, and headless: no speed measured.
 
+## Measured for 0.2.0 (2026-12-27)
+
+- **The engine's diagnostic recorders, off since 0.2.0** (`CMakeLists.txt`: release build mode). Everything measured above, 0.1.0 included, ran
+  with them on. M1 MacBook Pro, the same 8 minutes from the same memory card, standing at the Artisans start with the camera turning
+  (`STAY=1 tools/run/soak.py 8`), a new player's settings (4x), an HD pack of two worlds (pass 1), real sound device at volume 0, window
+  hidden, one build of the 0.2.0 branch without the two lines and one with them: 49.72 VBlanks a second and 49.75; slowest half minute 49.35
+  and 49.74; 1 underrun and 0; 63 % of a core and 57 %; memory at the end 483 MB and 333 MB (387 to 504 MB and 131 to 311 MB along the run).
+  0 unknown code in both. The first run started on a busier Mac (load 15, then 5), so its one underrun is not proof against the recorders.
+  `tools/run/dbg.py` pictures need the other mode for `present_shot` (`-DPSX_BUILD_MODE=quick`); without it they use `screenshot_file`.
+
 ## Textures (read on the disc and in video memory, 2026-12-26)
 
 - **A level carries its video memory.** In `WAD.WAD`, each of the 35 level data members (22, 24, ... 90) is split into parts; part 0 begins with
@@ -98,7 +108,7 @@ the window hidden, sound to a dummy device.
   textures the engine wrote on the two levels matched its record's own row.
 - Other faces (the second kind of record) are the console's usual four corners, anywhere in the member.
 - `tools/assets/spyro_hdpack.py` makes a pack from this; `tools/run/tex_study.py` and `tools/run/vram_find.py` are how it was found. It only reads
-  the disc: the two passes and the pack are `tools/assets/dualpass.py`, the common tool of the ports, copied from its commit `3e7b4f0` (correct it
+  the disc: the two passes and the pack are `tools/assets/dualpass.py`, the common tool of the ports, copied from its commit `6838abb` (correct it
   there, never here).
 - **Pack, measured on this Mac** (levels 22 and 24, pass 1): 4244 pictures (2354 of 16 colours, 1890 of 256), 9 seconds with 2 processes, 17 MB.
   All 35 levels: 80420 pictures (44175 and 36245) on 41471 drawings; 5326 of them (853 drawings) are in a palette that no straight line per
@@ -122,7 +132,7 @@ the window hidden, sound to a dummy device.
   Screen by screen in the game (mini, pass 1, `tools/run/hd_count.py`): from power on to the title 87 % of the textured shapes from the pack,
   title 90 %, menu 98 %, memory card 97 %, save slots 96 %, Artisans 98 %, Stone Hill 98 %, level 21 (Peace Keepers) 94 % and 91 %,
   level 31 (Magic Crafters) 94 % and 98 %, level 51 (Dream Weavers) 97 % and 94 %. Memory on that route: 1,032 MB at most.
-- **After a save state is loaded** (engine with the fix below) the HD pictures show at once. The engine this project pins (4136b79e) does not
+- **After a save state is loaded** (engine with the fix below) the HD pictures show at once. The engine this project pins (54d44ba7) does not
   have the fix: there the original textures show until the game loads new ones, because `.hdres`, the file beside a state that restores them,
   was written only for packs with a `Hashes.ini`. Fix: branch `hdres-hashed` of the framework (0b0046d5 on ce5a9dee, 696dca5a on 64014b5e),
   local, not yet in the common engine. Measured on the Mac mini M4 (release build, OpenGL, 4x, hidden window, pass 1): save in Stone Hill,
