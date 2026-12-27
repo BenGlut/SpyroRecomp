@@ -44,10 +44,22 @@ sig() {                             # what a program is made of, whatever its fo
   echo "__text $(size -m "$1" | awk '/Section __text:/{print $3; exit}') symbols $(nm -j "$1" | sort | shasum | cut -d' ' -f1)"
 }
 setup_script() { echo "wait:120;shot:$L/$1-1.png;click:374,783;wait:600;shot:$L/$1-2.png;click:483,759;wait:600;shot:$L/$1-3.png;click:969,820;wait:54000"; }
+own_port() {                        # the setup starts the game again without our arguments, on the engine's port 4370, that another game of the machine
+  local f                           # may hold (C71): the tested copy's game.toml names the project's port
+  for f in "$K/game.toml" "$K/build-release/game.toml"; do [ -f "$f" ] && "$PY" - "$f" <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+if not re.search(r'(?m)^debug_port\s*=', s):
+    s, n = re.subn(r'(?m)^\[runtime\][ \t]*$', '[runtime]\ndebug_port = 4377', s, count=1)
+    if not n: sys.exit('no [runtime] in ' + p)
+    open(p, 'w').write(s)
+PY
+  done; return 0
+}
 case "$MODE" in
 first)
   Z="$2"; K="$3"; [ -e "$K" ] && { echo "$K exists"; exit 2; }; rm -rf "$L"/open* "$L"/again*
-  mkdir -p "$K" && unzip -q "$Z" -d "$K" || exit 1
+  mkdir -p "$K" && unzip -q "$Z" -d "$K" && own_port || exit 1
   SILENT=1 open_kit open 1500 "$(setup_script open)" --disc "$CUE"
   CARD="$K/saves/card1.mcd" route new tools/run/route.py new; stop; sleep 3
   saved || { echo "FAILED: no save on the card"; exit 1; }
@@ -70,7 +82,7 @@ PY
   mkdir -p "$K/build-release/mods"; echo "the player's own file" > "$K/build-release/mods/player-note.txt"
   card="$(shasum -a 256 "$C" | cut -d' ' -f1)"; rm -f "$L"/update* "$L"/after*
   was="$(sig "$K/build-release/Spyro_the_Dragon")"
-  unzip -o -q "$Z" -d "$K" || exit 1
+  unzip -o -q "$Z" -d "$K" && own_port || exit 1
   SILENT=1 open_kit update 1800 "$(setup_script update)"
   stop; sleep 3
   grep -m1 '^codegen_setup:' "$L/update.log" || { echo "FAILED: the setup did not say why it opened"; exit 1; }
@@ -83,7 +95,7 @@ PY
   grep -q '^codegen_setup:' "$L/after.log" && { echo "FAILED: the setup opened again"; exit 1; }
   CARD="$C" route load tools/run/route.py load; stop
   now="$(sig "$K/build-release/Spyro_the_Dragon")"; U="$K"; K="$K-fresh"; rm -rf "$K" "$L"/fresh*
-  mkdir -p "$K" && unzip -q "$Z" -d "$K" || exit 1
+  mkdir -p "$K" && unzip -q "$Z" -d "$K" && own_port || exit 1
   SILENT=1 open_kit fresh 1800 "$(setup_script fresh)" --disc "$CUE"; stop
   new_one="$(sig "$K/build-release/Spyro_the_Dragon")"; K="$U"
   printf 'before the update: %s\nafter the update:  %s\nset up anew:       %s\n' "$was" "$now" "$new_one"
