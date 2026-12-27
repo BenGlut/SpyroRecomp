@@ -37,6 +37,8 @@
 |:---:|:---:|:---:|:---:|
 | **No BIOS to find** | **Original speed** | **Music from your disc** | **Europe (PAL)** |
 
+**Languages in the game:** 🇬🇧 English · 🇫🇷 French · 🇩🇪 German · 🇪🇸 Spanish · 🇮🇹 Italian
+
 </div>
 
 <p align="center">
