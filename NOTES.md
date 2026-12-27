@@ -113,12 +113,23 @@ the window hidden, sound to a dummy device.
   over two seconds, 98 %, 97 % and 97 % came from the pack at three views of the Artisans world, 96 % and 98 % in Stone Hill (level 11); 49.6
   to 49.8 pictures a second of 50; the program held 627 to 802 MB; the engine loaded the 4244 pictures before play (22.5 MiB, 89 ms). Before
   the 256 colour textures were made, the same views gave 68, 74, 73, 85 and 79 %. No speed with a real window, and no whole game, measured.
+- **Both passes, two worlds** (M1, `--ai`): levels 22 to 32, 144 s for 13,520 pictures, 218 MB (246 MB on disk), 564 MB on disk at the peak
+  with the pack; levels 58 to 68, the most different drawings, 154 s for 14,952 pictures, 247 MB (278 MB on disk), 625 MB at the peak. The
+  whole disc holds 81,363 pictures by name (counted, not built), so the whole pack is estimated, not run, at 14 to 14 min 30, 1.31 to 1.35 GB
+  (1.48 to 1.51 GB on disk) and 3.4 GB on disk at the peak. The limits are 15 min on an M1 and 1.5 GB: the top of the disk range is at that
+  limit. The setup page must say the disk needed at the peak, not only the final size.
 - **The title screen's flight** (member 3) is built like a level with one upload only, the upper one: the pack reads it too (943 pictures).
   Screen by screen in the game (mini, pass 1, `tools/run/hd_count.py`): from power on to the title 87 % of the textured shapes from the pack,
-  title 90 %, menu 98 %, memory card 97 %, save slots 96 %, Artisans 98 %, Stone Hill 98 %, level 21 (Peace Keepers) 94 % and 91 %.
-- **After a save state is loaded, the original textures show** until the game loads new ones. The engine writes what it needs to restore them
-  (`.hdres`) only for packs with a `Hashes.ini`, not for packs of one picture a texture (`gpu_hd_textures_residency_save` returns 0). So a
-  film or a count that loads a state shows no HD. Not corrected here: it is the framework's.
+  title 90 %, menu 98 %, memory card 97 %, save slots 96 %, Artisans 98 %, Stone Hill 98 %, level 21 (Peace Keepers) 94 % and 91 %,
+  level 31 (Magic Crafters) 94 % and 98 %, level 51 (Dream Weavers) 97 % and 94 %. Memory on that route: 1,032 MB at most.
+- **After a save state is loaded** (engine with the fix below) the HD pictures show at once. The engine this project pins (4136b79e) does not
+  have the fix: there the original textures show until the game loads new ones, because `.hdres`, the file beside a state that restores them,
+  was written only for packs with a `Hashes.ini`. Fix: branch `hdres-hashed` of the framework (0b0046d5 on ce5a9dee, 696dca5a on 64014b5e),
+  local, not yet in the common engine. Measured on the Mac mini M4 (release build, OpenGL, 4x, hidden window, pass 1): save in Stone Hill,
+  quit, start, load from the title screen: 0 % of the textured shapes from the pack without the fix, 98.4 % and 97.6 % with it (97.8 % and
+  98.6 % before the save). The `.hdres` of that place is 88 bytes; writing it took 2.2 ms of a save, reading it 2.0 ms of a load (one run
+  each). A state saved without it loads as before, and a build without the fix loads a state that has it, with the original textures. Check:
+  `tools/run/hd_count.py`, then `tools/run/hd_state.py`.
 - **What the tool does not make:** see-through 16 colour textures, menu pictures outside the level data members, squares that the
   disc reading does not name and squares whose position scrolls (water). `tools/run/tint.py` makes a copy of a pack that shows on screen which
   surfaces it serves.

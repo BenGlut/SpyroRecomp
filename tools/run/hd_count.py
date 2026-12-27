@@ -59,5 +59,6 @@ if target and u32(LEVEL) != target: fail('another level than the one asked for')
 row(f'loading {name}', a, hd()); look(name)
 for k in range(3): press(['UP', 'UP+LEFT', 'UP'][k], hold=60, after=10); playing()
 look(name + '-walked')
+if not target: state('save', 6)              # for hd_state.py: the same place, after quitting
 say('diagnostic', hd().get('diagnostic'))
 json.dump(rows, open(f'{W}/logs/hd_count-{target or 11}.json', 'w'), indent=1); report(); print('HD COUNT OK')
