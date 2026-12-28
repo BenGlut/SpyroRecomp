@@ -4,6 +4,8 @@
 #   on      turn it on, wait for the pack, quit. Prints the time, the size and the largest size of mods/ while it was made.
 #   onplay  the same, then PLAY at once in the same launcher, then hd_count.py counts the HD pictures (from the save of kit.sh first).
 #   count   PLAY with the pack made already, then hd_count.py once for each word of COUNTS (default: "langs 21 31 51").
+#   state   HD after a loaded save state: hd_state.py on the state of slot 6 as found (an older version's), then hd_count.py makes a new one in
+#           Stone Hill and hd_state.py loads it in a new run of the game.
 #   off     press the switch again.
 # ESRGAN=<folder>: a Real-ESRGAN that is on this computer already, put where the launcher looks for it (nothing is downloaded then).
 # KIT_PATH=<dirs>: where cmake, ninja and python3 are, if a login shell does not find them. Pictures and logs in logs/hd-launcher.
@@ -61,6 +63,18 @@ count)
     rm -rf logs/shots; mkdir -p logs/shots; PSX_PORT=4377 "$PY" tools/run/hd_count.py "$c" > "$L/count-$c.txt" 2>&1; rc=$?
     rm -rf "$L/shots-$c"; cp -R logs/shots "$L/shots-$c"; cp logs/hd_count-"$c".json "$L/" 2>/dev/null
     grep -E '"place"|FAILED|OK$' "$L/count-$c.txt" | cut -c1-200; stop; [ $rc = 0 ] || exit $rc
+  done ;;
+state)
+  [ -s "$PACK/status.txt" ] || { echo "FAILED: no HD pack: run onplay first"; exit 1; }
+  n=0
+  for s in hd_state hd_count hd_state; do
+    n=$((n + 1)); launch "state-$n" "wait:120;wait-ready;wait:30;play"
+    for _ in $(seq 600); do busy && break; kill -0 $R 2>/dev/null || break; sleep 1; done
+    busy || { echo "FAILED: the game did not start"; tail -5 "$L/state-$n.log" | cut -c1-200; exit 1; }
+    rm -rf logs/shots; mkdir -p logs/shots; PSX_PORT=4377 "$PY" tools/run/$s.py > "$L/state-$n.txt" 2>&1; rc=$?
+    rm -rf "$L/shots-state-$n"; cp -R logs/shots "$L/shots-state-$n"; stop
+    echo "== $n $s (exit $rc)"; grep -E '"place"|FAILED|OK$' "$L/state-$n.txt" | cut -c1-200
+    [ $n = 1 ] || [ $rc = 0 ] || exit $rc        # the first state is the older version's: what it shows is only written down
   done ;;
 off)
   : "${CLICK:?the place of the switch, from 'look'}"

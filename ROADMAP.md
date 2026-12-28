@@ -13,6 +13,8 @@
 - The music's level against the disc's own.
 - French, German, Spanish and Italian: title, memory card screens and pause menu.
 - 0.2.0: a folder of 0.1.0 updated by the new kit (save, settings and an old save state kept), then HD textures, on a Mac mini.
+- 0.3.0: HD stays after a save state is loaded; Peace Keepers: a dragon freed, saved by the fairy, loaded after a restart (entered by a
+  test shortcut); an update over a 0.2.0 folder.
 
 ## Next
 

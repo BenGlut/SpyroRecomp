@@ -9,8 +9,8 @@ rows = []
 def hd(**k): return call('hd_textures', **k)
 def count(name):
     a = hd(); frames(100); b = hd()
-    q, m = b['draw_queries'] - a['draw_queries'], b['matched_draws'] - a['matched_draws']
-    r = dict(place=name, textured=q, from_pack=m, share=round(100 * m / q, 1) if q else None); rows.append(r); say(json.dumps(r)); shot(name)
+    q, m = b['draw_queries'] - a['draw_queries'], b['applied_draws'] - a['applied_draws']     # the draws really made in HD
+    r = dict(place=name, textured=q, in_hd=m, share=round(100 * m / q, 1) if q else None); rows.append(r); say(json.dumps(r)); shot(name)
     return r['share'] or 0
 
 title(); frames(200)

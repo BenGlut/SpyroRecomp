@@ -1,18 +1,18 @@
 {
- "version": "0.2.0",
+ "version": "0.3.0",
  "counter": "applied_draws",
- "where": "macOS kit of 0.2.0 on a Mac mini M6, OpenGL 4x, hidden window, one session from power on: title, English menus, Artisans world, Stone Hill",
+ "where": "macOS kit of 0.3.0, over a 0.2.0 folder, on a Mac mini M6, OpenGL 4x, hidden window, one session from power on: title, English menus, Artisans world, Stone Hill",
  "scenes": {
-  "start": [6788, 7756],
-  "title": [10168, 11360],
-  "title menu, English": [43066, 44083],
-  "memory card screen": [42173, 43372],
-  "save slots": [42868, 44544],
-  "loading the Artisans world": [443363, 459056],
-  "Artisans world": [70245, 71764],
-  "loading Stone Hill": [191373, 201953],
-  "Stone Hill": [53460, 54666],
-  "Stone Hill, after walking": [36581, 37310]
+  "start": [4830, 5544],
+  "title": [10215, 11358],
+  "title menu, English": [43074, 44091],
+  "memory card screen": [43026, 44249],
+  "save slots": [42883, 44558],
+  "loading the Artisans world": [446208, 461944],
+  "Artisans world": [68850, 70339],
+  "loading Stone Hill": [1392628, 1441326],
+  "Stone Hill": [54104, 55422],
+  "Stone Hill, after walking": [37954, 38499]
  },
  "files": {"looked_at": 16, "with_pictures": 3, "read_by_the_tool": 1},
  "left_out": [

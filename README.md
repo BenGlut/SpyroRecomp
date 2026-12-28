@@ -85,7 +85,7 @@
 
 | | | |
 |---|---|---|
-| <img src="docs/readme/i-played.svg" width="24" height="24" alt=""> | **Levels** | The home world was played and its first dragons freed. In Stone Hill, the first level, a script reached the exit and returned home, trying again from save states: not in one run. The other levels are not tested |
+| <img src="docs/readme/i-played.svg" width="24" height="24" alt=""> | **Levels** | The home world was played and its first dragons freed. In Stone Hill, the first level, a script reached the exit and returned home, trying again from save states: not in one run. In Peace Keepers, the second home world, a script freed a dragon, saved and loaded again (it got there by a test shortcut, not by the balloonist). The other levels are not tested |
 | <img src="docs/readme/i-speed.svg" width="24" height="24" alt=""> | **Speed** | The original speed of the European disc, measured during 30 minutes without a stop |
 | <img src="docs/readme/i-start.svg" width="24" height="24" alt=""> | **Sound** | Music from the disc, at the disc's level. 30 minutes with HD textures on, on a Mac mini (M6), had no gap; an M1 MacBook Pro, busy with other programs, had one short gap after 13 minutes |
 | <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **Memory card** | The fairy saved the game, and it was loaded again after a restart |
@@ -197,8 +197,8 @@ computer, from your own disc. No artwork is downloaded or included. In the launc
 
 The first pass cleans up and rounds the outlines, the second is an AI (Real-ESRGAN, about 50 MB downloaded once). 76,946 of the
 81,363 pictures get both; 4,417 faded or lit ones get the first pass alone, where the second cannot follow or did harm. Some things stay as on the disc:
-water, some see-through textures and some menu pictures. After you load a **save state**, the original textures show until the game
-loads new ones (the next level). Counts: [docs/hd-coverage.json](docs/hd-coverage.json). Measured on macOS only.
+water, some see-through textures and some menu pictures. After you load a **save state** made with 0.2.0, the original textures show
+until the game loads new ones (the next level); states made with 0.3.0 load in HD. Counts: [docs/hd-coverage.json](docs/hd-coverage.json). Measured on macOS only.
 
 ## Updating
 
@@ -211,7 +211,7 @@ loads new ones (the next level). Counts: [docs/hd-coverage.json](docs/hd-coverag
 <details>
 <summary><b>The build does not accept my disc</b></summary>
 
-Only the European version, SCES-01438, is supported. Choose the `.cue` file, not the `.bin`, and keep both in the same folder,
+Only the European version, SCES-01438, is supported (another pressing of it with the same game program is accepted). Choose the `.cue` file, not the `.bin`, and keep both in the same folder,
 with their names unchanged.
 </details>
 

@@ -19,6 +19,8 @@ out_dir = "disc"
 bin_name = "Spyro the Dragon (Europe, Australia) (En,Fr,De,Es,It).bin"
 cue_name = "Spyro the Dragon (Europe, Australia) (En,Fr,De,Es,It).cue"
 boot_exe = "SCES_014.38"
+# another pressing of the disc with the same game program is accepted
+known_boot_sha256 = ["1b931577d82c939deecf7829aec58aa0ad20511d73517aac994330ca2aa62d88"]
 known_sizes = [732391632]
 known_md5 = [
   "8802a4466be7e522db3f6fc3da4830f8",

@@ -120,7 +120,7 @@ text = "No level was finished by a person, or in one unbroken run."
 text = "No person has played it yet: only test scripts."
 
 [[known_issues]]
-text = "With HD textures on, the original ones show after a save state is loaded, until the game loads new ones."
+text = "With HD textures on, a save state made with version 0.2.0 shows the original textures until the game loads new ones."
 
 [[known_issues]]
 text = "One short sound gap was measured on an Apple M1 MacBook Pro busy with other programs; the cause is not known."

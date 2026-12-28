@@ -119,6 +119,20 @@ Kit built from 99a0a65 (engine a10dd7b4); what changed since is test scripts, do
   load was 36 to 50: three in the first 30 s of one, one on the Game Over screen of another.
 - **Not done:** HD in the other languages' menus, the other levels with this kit, HD with a real window.
 
+## The 0.3.0 kit, on a Mac mini (M6), 2026-12-28
+
+Kit built from 918f116 on our own Mac (engine 3d98cfdd: cd28d4b4 and the repair below).
+
+- **HD after a loaded save state.** 0.2.0 showed the original textures: the engine kept a state's HD uploads only for packs in the other layout
+  (`.hdres`); this pack has one picture a texture. Repaired in the engine (the same change as Crash Bandicoot 3 Recompiled 0.4.0).
+  `tools/run/launcher_hd.sh state`, Stone Hill, the game started again before each load: a state made by 0.2.0 loads with 0.0 % of the textured
+  draws in HD, still 0.0 % after walking; a state made by 0.3.0 loads with 98.4 %, 97.9 % after walking.
+- **Update over a 0.2.0 folder** (`tools/run/kit.sh`, the 0.2.0 folder with its HD pack): "Generate & rebuild" gave the same program as a new
+  setup; the save, the volume setting and a file under `mods` stayed; an old save state loaded.
+- **Peace Keepers** (level 20, `tools/run/world.py`, the same folder, 4x, HD on): entered from the Artisans world by writing the destination
+  while it loads (a player takes the balloonist). A script walked to a dragon's statue (object class 250), freed it, the fairy saved the
+  game, and after a restart "Load Game" came back to level 20. 49.8 pictures a second, 0 unknown code.
+
 ## Textures (read on the disc and in video memory, 2026-12-26)
 
 - **A level carries its video memory.** In `WAD.WAD`, each of the 35 level data members (22, 24, ... 90) is split into parts; part 0 begins with

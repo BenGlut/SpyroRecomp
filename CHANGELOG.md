@@ -2,11 +2,17 @@
 
 Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the player, PATCH for corrections only.
 
-## 0.3.0 - unreleased
+## 0.3.0 - 2026-12-28
+
+### Fixed
+
+- With **DualPass HD**, the picture stays in HD after a save state is loaded. A state made with 0.2.0 shows the original textures until the
+  game loads new ones (the next level).
 
 ### Changed
 
 - The engine is up to date.
+- Another pressing of the European disc with the same game program is accepted at set-up (not tried: we have one pressing).
 
 ## 0.2.0 - 2026-12-28
 
