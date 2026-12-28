@@ -38,7 +38,7 @@ out_dir = "generated"
 strict = true
 # mods/plugins/spyro_smooth.cpp (50 pictures a second): the floor of the frame time in main, then each flip loop.
 mod_instruction_sites = [
-  "0x80015E0C", "0x8001E22C", "0x8001E260", "0x80020F14", "0x80020F48", "0x800212E4",
+  "0x80015E0C", "0x80057970", "0x8001E22C", "0x8001E260", "0x80020F14", "0x80020F48", "0x800212E4",
   "0x80021318", "0x80021FC4", "0x80021FF8", "0x80023010", "0x80023044", "0x80023548",
   "0x8002357C", "0x80023B0C", "0x80023B40", "0x80023D00", "0x80023D34", "0x800240FC",
   "0x80024130", "0x8005A1E8",

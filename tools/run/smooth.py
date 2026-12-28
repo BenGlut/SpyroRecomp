@@ -59,7 +59,7 @@ def still(mode, vblanks=100):
     rows = []
     for _ in range(vblanks):
         frames(1); rows.append(records() + ram(GLOBALS[0], GLOBALS[1] - GLOBALS[0]))
-    return len(records()), rows
+    kinds = records(); return len(kinds), rows
 def travel(rows, at):
     """How far the byte at this place went in all, the short way round."""
     return sum(min((b[at] - a[at]) & 255, (a[at] - b[at]) & 255) for a, b in zip(rows, rows[1:]))
@@ -71,6 +71,8 @@ for at in range(size):
     where = f'obj+{at % 0x58:02x}' if at < min(n0, n1) else f'{GLOBALS[0] + at - n0:08x}'
     into = faster if b > 1.6 * a else slower if b < 0.6 * a else None
     if into is not None: into.setdefault(where, []).append((at // 0x58 if at < n0 else -1, a, b))
+moved = sorted({o for found in (faster, slower) for hits in found.values() for o, _, _ in hits if o >= 0})
+say('class of the objects named', {o: struct.unpack_from('<H', off[0], o * 0x58 + 0x36)[0] for o in moved})
 for name, found in (('faster', faster), ('slower', slower)):
     say(f'{name} with the option: {len(found)} places')
     for where, hits in sorted(found.items(), key=lambda x: -len(x[1]))[:80]:
