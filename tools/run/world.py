@@ -6,7 +6,7 @@ new   From the save of "route.py new": into it through Stone Hill's arch (the le
 load  Load Game: the game must come back in that world, with the save the fairy made there.
 A picture at every step in logs/shots. Exit 0 = played, saved and, with "load", loaded again, with no call to untranslated code.
 Start it with tools/run/run.sh <build folder> tools/run/world.py new"""
-import hashlib, math, random, sys, time
+import hashlib, math, os, random, sys, time
 from spyro import *
 
 if len(sys.argv) < 2 or sys.argv[1] not in ('new', 'load'): sys.exit(__doc__)
@@ -25,7 +25,8 @@ if sys.argv[1] == 'load':
         put(1, keys); frames(n); put(1); frames(40); note('loaded-' + keys.replace('+', '-'))
     report(); print('WORLD LOAD OK'); sys.exit(0)
 
-through_portal(WORLD); playing(); frames(100); note('arrived'); speed('arrived')
+smooth = lambda on: os.environ.get('SMOOTH') and call('mod_cmd', name='spyro_smooth', args=on)
+smooth('0'); through_portal(WORLD); smooth('1'); playing()     # the walk into the arch is timed for 25 pictures a second; frames(100); note('arrived'); speed('arrived')
 home = pos()[:2]; found = dragons(); say('level', u32(LEVEL), 'at', pos(), 'dragons', found)
 if not found: fail('no dragon statue in this world')
 freed = False
