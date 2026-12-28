@@ -11,9 +11,9 @@ dbg.STEPPED = True
 DELTA, FLIP = 0x8007BF94, 0x8007C220
 
 def watch(n, out):
-    """n VBlanks, one by one: (position, frame time, when the picture now shown was flipped)."""
+    """n VBlanks, one by one: (position, frame time, when the picture now shown was flipped, state)."""
     for _ in range(n):
-        frames(1); out.append((pos(), u32(DELTA), u32(FLIP)))
+        frames(1); out.append((pos(), u32(DELTA), u32(FLIP), u32(STATE)))
 
 def play(mode):
     r = call('mod_cmd', name='spyro_smooth', args=mode)
@@ -25,12 +25,13 @@ def play(mode):
     say(f'mode {mode}: state after the walk', u32(STATE))
     after = objects()
     shot(f'mode-{mode}')
-    z = [p[2] for p, _, _ in jump]; ground = z[0]; up = [abs(v - ground) for v in z]
+    z = [p[2] for p, *_ in jump]; ground = z[0]; up = [abs(v - ground) for v in z]
     air = sum(1 for v in up if v > 50)
     moved = {o[0]: math.dist(o[2:], b[2:]) for o, b in zip(after, before) if o[0] == b[0] and o[1] == b[1] and o[2:] != b[2:]}
     seen = walk + jump
-    say(f'mode {mode}: pictures {len({f for _, _, f in seen})} in {len(seen)} VBlanks, frame times',
-        {d: sum(1 for _, v, _ in seen if v == d) for d in sorted({v for _, v, _ in seen})})
+    played = [x for x in seen if x[3] == 0]
+    say(f'mode {mode}: pictures {len({f for _, _, f, _ in played})} in {len(played)} VBlanks of play, frame times',
+        {d: sum(1 for x in played if x[1] == d) for d in sorted({x[1] for x in played})})
     say(f'mode {mode}: walked {math.dist(start[:2], walk[-1][0][:2]):.0f} to {walk[-1][0]}; jump height {max(up)}, {air} VBlanks in the air')
     say(f'mode {mode}: {len(moved)} objects moved, together {sum(moved.values()):.0f}')
     return walk[-1][0], max(up), air, moved
@@ -42,4 +43,34 @@ a, b = play('0'), play('1')
 say('walk off/on', a[0], b[0], '| jump', a[1:3], b[1:3])
 both = sorted(set(a[3]) | set(b[3]), key=lambda k: -abs(a[3].get(k, 0) - b[3].get(k, 0)))[:8]
 say('objects that differ most (number: moved off, on)', {k: (round(a[3].get(k, 0)), round(b[3].get(k, 0))) for k in both})
+
+# What goes faster or slower: the same time, standing still, in both modes. A value that advances with the time changes by the same amount;
+# one that advances with each picture goes about twice as far (animations, effects, followers).
+GLOBALS = (0x80070000, 0x80081400)          # the program's own variables (gp is 0x8007B74C)
+def records():
+    base = u32(0x8007C0FC); d = ram(base, 0x4000) + ram(base + 0x4000, 0x4000); n = 0
+    while n < len(d) // 0x58 and d[n * 0x58 + 0x48] != 0xFF: n += 1
+    return d[:n * 0x58]
+def still(mode, vblanks=100):
+    call('mod_cmd', name='spyro_smooth', args=mode)
+    for _ in range(2): state('load', 5); frames(60)
+    rows = []
+    for _ in range(vblanks):
+        frames(1); rows.append(records() + ram(GLOBALS[0], GLOBALS[1] - GLOBALS[0]))
+    return len(records()), rows
+def travel(rows, at):
+    """How far the byte at this place went in all, the short way round."""
+    return sum(min((b[at] - a[at]) & 255, (a[at] - b[at]) & 255) for a, b in zip(rows, rows[1:]))
+(n0, off), (n1, on) = still('0'), still('1')
+size = min(len(off[0]), len(on[0])); faster, slower = {}, {}
+for at in range(size):
+    a, b = travel(off, at), travel(on, at)
+    if max(a, b) < 12: continue
+    where = f'obj+{at % 0x58:02x}' if at < min(n0, n1) else f'{GLOBALS[0] + at - n0:08x}'
+    into = faster if b > 1.6 * a else slower if b < 0.6 * a else None
+    if into is not None: into.setdefault(where, []).append((at // 0x58 if at < n0 else -1, a, b))
+for name, found in (('faster', faster), ('slower', slower)):
+    say(f'{name} with the option: {len(found)} places')
+    for where, hits in sorted(found.items(), key=lambda x: -len(x[1]))[:80]:
+        print(f'  {name} {where} x{len(hits)}', ' '.join(f'o{o}:{a}>{b}' for o, a, b in hits[:4]))
 print('SMOOTH done')
