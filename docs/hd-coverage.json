@@ -1,0 +1,14 @@
+{
+ "version": "0.2.0",
+ "counter": "applied_draws",
+ "where": "TO CHECK",
+ "scenes": {},
+ "files": {"looked_at": 16, "with_pictures": 3, "read_by_the_tool": 1},
+ "left_out": [
+  "In WAD.WAD the tool reads the texture tables of the levels and of the title screen's flight. Left as on the disc: see-through 16 colour textures, menu pictures outside the level data members, squares that these tables do not name, and squares whose position scrolls (water).",
+  "S0/S000000D.NSF and S0/S000003C.NSF belong to the Crash Bandicoot: Warped demo on the same disc: it is not in this port.",
+  "MUSIC1.STR to MUSIC6.STR are music (no video sector on the disc), SOURCE/SOURCE.TRD is a text file; no picture found in the programs."
+ ],
+ "passes": {"both": 76946, "first_only": 4417, "original": 0,
+  "why": "81,363 pictures are made from 41,946 drawings, one for each faded or lit palette. 4,417 of them keep pass 1 in that palette (748 drawings): 3,356 belong to drawings with fine grain, where a straight line cannot derive the palette from the AI's picture and drawing that picture back to the colour numbers made blotches (compared on samples); 1,061 tell apart colours that are the same in the drawing's own palette, so the AI's picture cannot be drawn back to them."}
+}

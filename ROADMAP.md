@@ -12,6 +12,7 @@
 - A second level (level 12) entered and walked.
 - The music's level against the disc's own.
 - French, German, Spanish and Italian: title, memory card screens and pause menu.
+- 0.2.0: a folder of 0.1.0 updated by the new kit, on a Mac mini: TO CHECK
 
 ## Next
 
@@ -24,4 +25,5 @@
 
 ## Later
 
-- Widescreen, 50 new pictures a second, HD textures made from the player's own disc: each off until played.
+- 50 or 60 new pictures a second, then widescreen: each off until played.
+- HD for what the pack leaves as on the disc: water, see-through textures, some menu pictures.

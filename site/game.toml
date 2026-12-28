@@ -37,13 +37,13 @@ windows = "built"
 linux = "built"
 
 [hd]
-method = "none"
-switch = ""
-command = ""
-ai_pass = false
-time = ""
-size = ""
-needs = []
+method = "switch"
+switch = "DualPass HD (textures from your disc)"
+command = "python3 tools/assets/spyro_hdpack.py \"path/to/your disc.cue\" --out build-release/mods/texture-packs/SCES-01438-dualpass --ai"
+ai_pass = true
+time = "TO CHECK"
+size = "TO CHECK"
+needs = ["OpenGL", "a graphics card with Vulkan or Metal for the second pass"]
 
 [[adds]]
 id = "computer"
@@ -118,6 +118,9 @@ text = "No level was finished by a person, or in one unbroken run."
 
 [[known_issues]]
 text = "No person has played it yet: only test scripts."
+
+[[known_issues]]
+text = "With HD textures on, the original ones show after a save state is loaded, until the game loads new ones."
 
 [[known_issues]]
 text = "One short sound gap was measured on an Apple M1 MacBook Pro busy with other programs; the cause is not known."

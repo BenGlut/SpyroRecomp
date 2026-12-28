@@ -1,8 +1,9 @@
 #!/bin/bash
-# launcher_hd.sh look | on | onplay | off <set up kit folder>: the switch "DualPass HD" of the launcher's Mods page, pressed as a player does, in
+# launcher_hd.sh look | on | onplay | count | off <set up kit folder>: the switch "DualPass HD" of the launcher's Mods page, pressed as a player does, in
 # that folder, with a hidden window. Look first: the pictures give the place of the switch for CLICK=x,y.
 #   on      turn it on, wait for the pack, quit. Prints the time, the size and the largest size of mods/ while it was made.
 #   onplay  the same, then PLAY at once in the same launcher, then hd_count.py counts the HD pictures (from the save of kit.sh first).
+#   count   PLAY with the pack made already, then hd_count.py once for each word of COUNTS (default: "langs 21 31 51").
 #   off     press the switch again.
 # ESRGAN=<folder>: a Real-ESRGAN that is on this computer already, put where the launcher looks for it (nothing is downloaded then).
 # KIT_PATH=<dirs>: where cmake, ninja and python3 are, if a login shell does not find them. Pictures and logs in logs/hd-launcher.
@@ -49,10 +50,20 @@ onplay)
   echo "the game runs $(( $(date +%s) - t )) s after opening; files under mods/: $(find "$B/mods" | wc -l | tr -d ' ')"
   kill $D 2>/dev/null; D=""; check onplay; state
   rm -rf logs/shots; mkdir -p logs/shots; PSX_PORT=4377 "$PY" tools/run/hd_count.py > "$L/count.log" 2>&1; rc=$?
-  rm -rf "$L/shots"; cp -R logs/shots "$L/shots"; grep -v -E "^savestate|replay" "$L/count.log" | cut -c1-200 | tail -20
+  rm -rf "$L/shots"; cp -R logs/shots "$L/shots"; cp logs/hd_count-11.json "$L/" 2>/dev/null; grep -v -E "^savestate|replay" "$L/count.log" | cut -c1-200 | tail -20
   grep -i "preloaded\|hd textures\|texture pack" "$L/onplay.log" | tail -4 | cut -c1-200; exit $rc ;;
+count)
+  [ -s "$PACK/status.txt" ] || { echo "FAILED: no HD pack: run onplay first"; exit 1; }
+  for c in ${COUNTS:-langs 21 31 51}; do
+    launch "count-$c" "wait:120;play"
+    for _ in $(seq 120); do busy && break; kill -0 $R 2>/dev/null || break; sleep 1; done
+    busy || { echo "FAILED: the game did not start"; tail -5 "$L/count-$c.log" | cut -c1-200; exit 1; }
+    rm -rf logs/shots; mkdir -p logs/shots; PSX_PORT=4377 "$PY" tools/run/hd_count.py "$c" > "$L/count-$c.txt" 2>&1; rc=$?
+    rm -rf "$L/shots-$c"; cp -R logs/shots "$L/shots-$c"; cp logs/hd_count-"$c".json "$L/" 2>/dev/null
+    grep -E '"place"|FAILED|OK$' "$L/count-$c.txt" | cut -c1-200; stop; [ $rc = 0 ] || exit $rc
+  done ;;
 off)
   : "${CLICK:?the place of the switch, from 'look'}"
   launch off "wait:120;view:mods;wait:60;click:$CLICK;wait:120;shot:$L/off1.png;quit"; wait $R; R=""; grep -A4 'spyro.hd-textures' "$B/mods/state.toml" ;;
-*) sed -n 2,9p "$0"; exit 2 ;;
+*) sed -n 2,10p "$0"; exit 2 ;;
 esac

@@ -67,6 +67,7 @@
 - [What works](#what-works)
 - [Play in four steps](#play-in-four-steps)
 - [Controls](#controls)
+- [HD textures](#hd-textures) and [updating](#updating)
 - [Troubleshooting](#troubleshooting)
 - For developers: [build from source](#build-from-source), [framework](#framework), [repository layout](#repository-layout)
 - [Credits](#credits), [license](#license) and [legal](#legal)
@@ -90,10 +91,11 @@
 | <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **Memory card** | The fairy saved the game, and it was loaded again after a restart |
 | <img src="docs/readme/i-region.svg" width="24" height="24" alt=""> | **Languages** | English was played. In French, German, Spanish and Italian the title, the memory card screens and the pause menu were looked at |
 | <img src="docs/readme/i-disc.svg" width="24" height="24" alt=""> | **BIOS** | None to find: the free OpenBIOS is built in |
+| <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **HD textures** | New in 0.2.0, off until you turn them on: [made on your computer from your own disc](#hd-textures) |
 
 This is an **early version**. A script played it on macOS (Apple Silicon); **no person has played it yet**, and a real controller
-is not tested. Windows and Linux are not tested. The Crash Bandicoot: Warped demo on the same disc is not in this port. No widescreen,
-no higher frame rate and no HD textures yet. [ROADMAP.md](ROADMAP.md) lists every check and what comes next. Tell us how far you get:
+is not tested. Windows and Linux are not tested. The Crash Bandicoot: Warped demo on the same disc is not in this port. No widescreen
+and no higher frame rate yet. [ROADMAP.md](ROADMAP.md) lists every check and what comes next. Tell us how far you get:
 [open an issue](https://github.com/BenGlut/SpyroRecomp/issues) with your system and the place in the game.
 
 ## Play in four steps
@@ -122,7 +124,7 @@ The game is compiled on your computer, so it needs a C compiler and a few tools.
 |---|---|
 | **macOS** | Open **Terminal** and run the two lines below. The first one opens an Apple installer: click *Install*. The second needs [Homebrew](https://brew.sh). |
 | **Windows** | Nothing: the kit fetches its own tools. |
-| **Linux** | A compiler, CMake, Ninja, Python 3.11 or newer, and the development files of zlib, OpenGL, X11, Wayland and the sound system. The command for Ubuntu 24.04 is below. |
+| **Linux** | A compiler, CMake, Ninja, Python 3.11 or newer and some libraries: the Ubuntu 24.04 command below installs them. On another system, install the same packages under the names they have there. |
 
 ```bash
 xcode-select --install
@@ -132,8 +134,7 @@ xcode-select --install
 brew install cmake ninja python
 ```
 
-**Ubuntu 24.04** (tried on a fresh one with the kit of Micro Machines V3, another game on the same engine: the setup window opens and its first
-step passes; this game's build was not tried there):
+**Ubuntu 24.04** (tried on a fresh one with the kit of Micro Machines V3: installed, built and started):
 
 ```bash
 sudo apt install build-essential cmake ninja-build pkg-config python3 zlib1g-dev \
@@ -179,6 +180,31 @@ The buttons of the original pad, on the keyboard:
 | Start | `Enter` | Pause: Continue, Options, Inventory, Exit Level |
 
 Every key can be changed in the launcher's **Controller** page.
+
+## HD textures
+
+**DualPass HD (textures from your disc)** makes the textures of the levels and of the title screen's flight 4 times larger, on your
+computer, from your own disc. No artwork is downloaded or included. In the launcher, open **Mods**, turn the switch on, press
+**▶ PLAY** and wait for the progress bar. The pack is made once.
+
+| | |
+|---|---|
+| **Time, once** | TO CHECK |
+| **Disk** | TO CHECK |
+| **Memory while you play** | TO CHECK |
+| **Speed with HD at 4x** | TO CHECK |
+| **Needs** | The OpenGL renderer. For the second pass (AI), a graphics card with Vulkan or Metal; without one you get the first pass alone |
+
+The first pass cleans up and rounds the outlines, the second is an AI (Real-ESRGAN, about 50 MB downloaded once). 76,946 of the
+81,363 pictures get both; 4,417 faded or lit ones get the first pass alone, where the second cannot follow or did harm. Some things stay as on the disc:
+water, some see-through textures and some menu pictures. After you load a **save state**, the original textures show until the game
+loads new ones (the next level). Counts: [docs/hd-coverage.json](docs/hd-coverage.json). Measured on macOS only.
+
+## Updating
+
+1. **Save on the memory card** in your old version (the fairy), and keep a copy of your `saves` folder. Do not count on a save state.
+2. Download the new kit and unzip it **over** your game folder, replacing the files.
+3. Open the game: the setup window says that the folder holds an older version. Click **Generate & rebuild**. Saves and mods stay.
 
 ## Troubleshooting
 

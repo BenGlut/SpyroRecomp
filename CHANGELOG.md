@@ -9,6 +9,11 @@ Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the p
 - DualPass HD: textures of the levels and of the title screen's flight made 4 times larger from your own disc, on your computer. Off by default,
   on the Mods page of the launcher. OpenGL only.
 
+### Known issues
+
+- With HD on, the original textures show after a save state is loaded, until the game loads new ones.
+- Water, some see-through textures and some menu pictures keep the pictures of the disc.
+
 ### Changed
 
 - "Playable Replays" is off by default (it stays on the Mods page). Files that 0.1.0 wrote in `saves/replays` may be deleted.
