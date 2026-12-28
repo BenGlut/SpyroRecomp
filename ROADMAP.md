@@ -12,7 +12,7 @@
 - A second level (level 12) entered and walked.
 - The music's level against the disc's own.
 - French, German, Spanish and Italian: title, memory card screens and pause menu.
-- 0.2.0: a folder of 0.1.0 updated by the new kit, on a Mac mini: TO CHECK
+- 0.2.0: a folder of 0.1.0 updated by the new kit (save, settings and an old save state kept), then HD textures, on a Mac mini.
 
 ## Next
 

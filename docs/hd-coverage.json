@@ -1,10 +1,22 @@
 {
  "version": "0.2.0",
  "counter": "applied_draws",
- "where": "TO CHECK",
- "scenes": {},
+ "where": "macOS kit of 0.2.0 on a Mac mini M6, OpenGL 4x, hidden window, one session from power on: title, English menus, Artisans world, Stone Hill",
+ "scenes": {
+  "start": [6788, 7756],
+  "title": [10168, 11360],
+  "title menu, English": [43066, 44083],
+  "memory card screen": [42173, 43372],
+  "save slots": [42868, 44544],
+  "loading the Artisans world": [443363, 459056],
+  "Artisans world": [70245, 71764],
+  "loading Stone Hill": [191373, 201953],
+  "Stone Hill": [53460, 54666],
+  "Stone Hill, after walking": [36581, 37310]
+ },
  "files": {"looked_at": 16, "with_pictures": 3, "read_by_the_tool": 1},
  "left_out": [
+  "At the start and on the title screen, 10 to 13 % of the textured draws stay as on the disc.",
   "In WAD.WAD the tool reads the texture tables of the levels and of the title screen's flight. Left as on the disc: see-through 16 colour textures, menu pictures outside the level data members, squares that these tables do not name, and squares whose position scrolls (water).",
   "S0/S000000D.NSF and S0/S000003C.NSF belong to the Crash Bandicoot: Warped demo on the same disc: it is not in this port.",
   "MUSIC1.STR to MUSIC6.STR are music (no video sector on the disc), SOURCE/SOURCE.TRD is a text file; no picture found in the programs."

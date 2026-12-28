@@ -41,8 +41,8 @@ method = "switch"
 switch = "DualPass HD (textures from your disc)"
 command = "python3 tools/assets/spyro_hdpack.py \"path/to/your disc.cue\" --out build-release/mods/texture-packs/SCES-01438-dualpass --ai"
 ai_pass = true
-time = "TO CHECK"
-size = "TO CHECK"
+time = "under 4 minutes on a Mac mini (M6), once, download not counted"
+size = "about 1.5 GB (2.3 GB while it is made)"
 needs = ["OpenGL", "a graphics card with Vulkan or Metal for the second pass"]
 
 [[adds]]

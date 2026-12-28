@@ -1,6 +1,6 @@
 /* DualPass HD (textures from your disc): before the game starts, make the texture pack
  * with tools/assets/spyro_hdpack.py from the disc the player selected, then load
- * it. A pack chosen in psx.enhancement.hd-textures comes before this one. The launcher shows the progress and a
+ * it. A pack chosen in psx.enhancement.hd-textures replaces this one. The launcher shows the progress and a
  * Cancel button; a pack that is up to date costs one small file read.
  *
  * Taken from Crash Bandicoot 3 (mods/plugins/crash3_hd_textures.cpp, itself from Rayman and Micro Machines V3, same author and licence):

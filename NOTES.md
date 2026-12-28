@@ -96,6 +96,21 @@ the window hidden, sound to a dummy device.
   0 unknown code in both. The first run started on a busier Mac (load 15, then 5), so its one underrun is not proof against the recorders.
   `tools/run/dbg.py` pictures need the other mode for `present_shot` (`-DPSX_BUILD_MODE=quick`); without it they use `screenshot_file`.
 
+## The 0.2.0 kit, on a Mac mini (M6), 2026-12-28
+
+Kit built from 99a0a65 (engine a10dd7b4); what changed since is test scripts, documents and the mod's description.
+
+- **Update over the public 0.1.0** (`tools/run/kit.sh`): first setup of 0.1.0, the game running 568 s after opening; a save and a save state
+  made; the new kit unzipped over the folder; "Generate & rebuild", the game running 835 s after opening, built version 0.2.0; then PLAY from
+  the launcher, 5 s. Kept: the save (only block 63 of the card changed, the card's write test), a volume setting, a file under `mods`, and the
+  0.1.0 save state, which loaded at its place. On a busy machine: the two build times are not a measure.
+- **HD by the launcher's switch** (`tools/run/launcher_hd.sh onplay`, Real-ESRGAN already in place): 81,363 pictures, both passes, the game
+  running 226 s after the launcher opened; pack 1,511 MB on disk; `mods` at most 2,282 MB (sampled every 2 s). Share of textured draws in
+  HD: `docs/hd-coverage.json`. Memory 933 to 1,278 MB along that route.
+- **5 minutes with HD on** (`tools/run/kit.sh soak`, real sound device at volume 0, hidden window): 49.74 pictures a second, slowest half
+  minute 49.72, 41 % of a core, 1,279 MB at the end (1,289 MB at most), 0 sound gaps, 0 unknown code.
+- **Not done:** HD in the other languages' menus, the other levels with this kit, HD with a real window.
+
 ## Textures (read on the disc and in video memory, 2026-12-26)
 
 - **A level carries its video memory.** In `WAD.WAD`, each of the 35 level data members (22, 24, ... 90) is split into parts; part 0 begins with

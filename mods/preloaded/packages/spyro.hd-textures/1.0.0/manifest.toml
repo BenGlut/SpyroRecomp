@@ -3,7 +3,7 @@ id = "spyro.hd-textures"
 version = "1.0.0"
 name = "DualPass HD (textures from your disc)"
 author = "SpyroRecomp"
-description = "Makes the textures of the levels and of the title screen's flight 4 times larger, in two passes: a clean-up that rounds the outlines, then an AI that smooths them. The pack is made on this computer before the next start (about 15 minutes on an M1 MacBook Pro, once; about 1.5 GB, and 3.4 GB of free disk while it is made). OpenGL only. No artwork is included."
+description = "Makes the textures of the levels and of the title screen's flight 4 times larger, in two passes: a clean-up that rounds the outlines, then an AI that smooths them. The pack is made on this computer before the next start (under 4 minutes on a Mac mini M6, once; about 1.5 GB, and up to 2.3 GB while it is made). OpenGL only. No artwork is included."
 license = "PolyForm-Noncommercial-1.0.0"
 resolver = "declarative"
 save_compatibility = "shared"
@@ -15,7 +15,7 @@ game_id = "SCES-01438"
 [[feature]]
 id = "hd-textures"
 name = "DualPass HD (textures from your disc)"
-description = "Turn on: the pack is made once, with a progress bar. Then press Play. If you also turn on HD Texture Packs with a pack of your own, that pack comes first and this one fills in the rest."
+description = "Turn on: the pack is made once, with a progress bar. Then press Play. If you also turn on HD Texture Packs with a pack of your own, only your pack is used."
 group = "Visual"
 default_enabled = false
 # Written by tools/assets/spyro_hdpack.py when the pack is ready.
@@ -108,8 +108,8 @@ hidden = true
 input_only = true
 when = { gpu = "3" }
 
-# Loads the finished pack. With "HD Texture Packs" on as well, the pack chosen
-# there comes first and this one fills in the textures it does not have.
+# Loads the finished pack. With "HD Texture Packs" on as well, only the pack chosen
+# there is used: the engine fills in from a numbered pack, and this one is named by hash.
 [[plugin]]
 feature = "hd-textures"
 id = "spyro.hd-textures"
