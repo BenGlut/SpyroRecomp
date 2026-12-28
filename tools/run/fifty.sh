@@ -1,0 +1,24 @@
+#!/bin/bash
+# fifty.sh [steps]: the checks of "50 pictures a second" on build-release/ (built first when the mod is newer than it). Heavy.
+# Steps, all by default: compare (with and without the mod, one state) route (a new game saved) world (Magic Crafters) languages (the four others).
+# Each leaves logs/fifty/<step>.log and its pictures; a step that fails does not stop the others. Exit 0 = every step passed.
+cd "$(dirname "$0")/../.." || exit 1
+BIN=build-release/Spyro_the_Dragon
+if ! [ "$BIN" -nt mods/plugins/spyro_smooth.cpp ] || ! [ "$BIN" -nt game.toml ]; then
+  tools/run/generate.sh >/dev/null && tools/run/build.sh | tail -3 || exit 1
+fi
+OUT=logs/fifty; rm -rf $OUT saves-test/card1.mcd; mkdir -p $OUT; FAIL=0
+run() {                                   # run <name> <script> [arguments]
+  local name=$1; shift
+  SMOOTH=1 tools/run/run.sh build-release tools/run/"$@" > $OUT/$name.log 2>&1; local rc=$?
+  cp -R logs/shots $OUT/shots-$name 2>/dev/null; cp logs/game.log $OUT/$name-game.log
+  echo "== $name (exit $rc)"; grep -E 'mode |walk off|objects|faster|slower|VBlanks a second|unknown|OK$|done$|FAILED|timeout' $OUT/$name.log | grep -v '^savestate' | cut -c1-220
+  [ $rc = 0 ] || FAIL=1
+}
+STEPS=" ${*:-compare route world languages} "
+[[ $STEPS == *" compare "* ]] && { PSX_X_DEBUG_PAUSE=1 run compare smooth.py; rm -f saves-test/card1.mcd; }
+[[ $STEPS == *" route "* ]] && run route route.py new
+[[ $STEPS == *" world "* ]] && PLAYER_VIDEO=1 run world world.py new 30
+[[ $STEPS == *" languages "* ]] && for n in 1 2 3 4; do run lang-$n languages.py $n; done
+echo "vsync timeouts: $(grep -l 'VSync: timeout' $OUT/*-game.log | wc -l | tr -d ' ') runs"
+exit $FAIL
