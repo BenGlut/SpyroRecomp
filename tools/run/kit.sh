@@ -12,11 +12,16 @@
 # Heavy: first through tools/heavy_lock.sh, soak through shared/alone.sh (it measures speed and sound).
 source "$(dirname "$0")/env.sh"; MODE="$1"; L="$W/logs/kit"; CUE="$W/$(ls ISO/*.cue | head -1)"; mkdir -p "$L" logs/shots logs/ram
 busy() { lsof -nP -iTCP:4377 -sTCP:LISTEN >/dev/null 2>&1; }
-busy && { echo "port 4377 is in use: another game of this project runs"; exit 1; }
+free_port() {                       # a compile that the game started can outlive it and keeps the debug port open (macOS, Linux): wait for it
+  local n=0
+  while busy && [ $n -lt 300 ]; do sleep 2; n=$((n + 1)); done
+  [ $n -gt 0 ] && echo "waited $((n * 2)) s for port 4377"
+  busy && { echo "FAILED: port 4377 stays taken:"; lsof -nP -iTCP:4377 -sTCP:LISTEN | cut -c1-200; exit 1; }; return 0
+}
 R=""; stop() { [ -n "$R" ] && { kill $R 2>/dev/null; wait $R 2>/dev/null; }; R=""; }; trap stop EXIT
 HIDE="LNG_TEST_HIDDEN=1 PSX_HIDDEN_WINDOW=1"; [ -n "${SHOW:-}" ] && HIDE=""
 open_kit() {                       # open_kit <name> <seconds to wait> <launcher script> [arguments]: what a player's double click does
-  local name="$1" limit="$2" script="$3" t; shift 3; t=$(date +%s); rm -f "$L/$name"-*.png
+  local name="$1" limit="$2" script="$3" t; shift 3; free_port; t=$(date +%s); rm -f "$L/$name"-*.png
   ( cd "$K" && exec env -i HOME="$HOME" USER="$USER" TERM=xterm TMPDIR="$TMPDIR" PSX_VSYNC=0 $HIDE ${LNG_FORCE_USABLE_BOUNDS:+LNG_FORCE_USABLE_BOUNDS=$LNG_FORCE_USABLE_BOUNDS} \
       PSX_DEBUG_SERVER=1 PSX_X_INPUT_INJECT_FULL=1 ${SILENT:+SDL_AUDIO_DRIVER=dummy SDL_AUDIODRIVER=dummy} LNG_SCRIPT="$script" \
       zsh -lc '[ -n "$1" ] && PATH="$1:$PATH"; shift; exec ./Spyro_the_Dragon "$@"' kit "${KIT_PATH:-}" "$@" ) > "$L/$name.log" 2>&1 & R=$!

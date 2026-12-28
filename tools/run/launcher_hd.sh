@@ -14,6 +14,7 @@ busy && { echo "port 4377 is in use: another game of this project runs"; exit 1;
 command -v caffeinate >/dev/null && { caffeinate -u -t 5; caffeinate -d -i -w $$ >/dev/null 2>&1 & }   # a sleeping screen gets no click
 R=""; D=""; stop() { [ -n "$D" ] && kill $D 2>/dev/null; [ -n "$R" ] && { kill $R 2>/dev/null; wait $R 2>/dev/null; }; R=""; D=""; }; trap stop EXIT
 launch() {                          # launch <name> <launcher script>: the kit's program as a player opens it
+  local n=0; while busy && [ $n -lt 300 ]; do sleep 2; n=$((n + 1)); done     # a compile of the last run may still hold the port
   ( cd "$K" && exec env -i HOME="$HOME" USER="$USER" TERM=xterm TMPDIR="$TMPDIR" PSX_VSYNC=0 LNG_TEST_HIDDEN=1 PSX_HIDDEN_WINDOW=1 \
       LNG_FORCE_USABLE_BOUNDS="${LNG_FORCE_USABLE_BOUNDS:-1920x1080}" PSX_DEBUG_SERVER=1 PSX_X_INPUT_INJECT_FULL=1 SDL_AUDIO_DRIVER=dummy SDL_AUDIODRIVER=dummy LNG_SCRIPT="$2" \
       zsh -lc '[ -n "$1" ] && PATH="$1:$PATH"; shift; exec ./Spyro_the_Dragon "$@"' kit "${KIT_PATH:-}" --debug-port 4377 --disc "$CUE" ) > "$L/$1.log" 2>&1 & R=$!
