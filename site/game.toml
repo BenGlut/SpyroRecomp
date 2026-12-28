@@ -99,11 +99,11 @@ state = "Run by test scripts on macOS"
 
 [[status]]
 area = "30 minutes without a stop"
-state = "Passed by a script on a Mac mini (M6), from the 0.2.0 macOS kit with HD textures on, in three places: full speed, no sound gap"
+state = "Passed by a script on a Mac mini (M6), from the 0.3.0 macOS kit with HD textures on, in three places: full speed, no sound gap"
 
 [[status]]
 area = "Levels and bosses"
-state = "Stone Hill finished by a script that tried again from save states; no other level tried"
+state = "Stone Hill finished by a script that tried again from save states; in Peace Keepers a dragon freed, saved and loaded by script; no other level tried"
 
 [[status]]
 area = "Languages other than English"

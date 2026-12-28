@@ -132,6 +132,10 @@ Kit built from 918f116 on our own Mac (engine 3d98cfdd: cd28d4b4 and the repair 
 - **Peace Keepers** (level 20, `tools/run/world.py`, the same folder, 4x, HD on): entered from the Artisans world by writing the destination
   while it loads (a player takes the balloonist). A script walked to a dragon's statue (object class 250), freed it, the fairy saved the
   game, and after a restart "Load Game" came back to level 20. 49.8 pictures a second, 0 unknown code.
+- **30 minutes with HD on** (`PLACES=10,11,20 GAMEOVER=1 kit.sh soak`, the updated folder, random moves of a script): ten minutes each in
+  the Artisans world, Stone Hill and Peace Keepers. 49.75 pictures a second, slowest half minute 49.73, 0 sound gaps, 0 unknown code, no
+  stop. Sound read by the Mac mini's own speakers at volume 0: 1,801 s in 1,801 s. Memory 1,311 MB at most, 37 % of a core. HD share of the
+  textured draws: 95.0, 95.6 and 96.2 %. Then Game Over in Alpine Ridge, left with START.
 
 ## Textures (read on the disc and in video memory, 2026-12-26)
 

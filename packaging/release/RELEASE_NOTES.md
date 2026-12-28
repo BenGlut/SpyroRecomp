@@ -16,7 +16,8 @@ tried: we have one pressing). All of it in CHANGELOG.md.
 
 **What a test script did with a macOS kit of this version**, on a Mac mini (M6): updated a 0.2.0 folder that had its HD pack ("Generate &
 rebuild"; the save, a setting and an old save state stayed), loaded states with HD on, and in Peace Keepers, the second home world,
-freed a dragon, saved with the fairy and loaded that save again (it got there by a test shortcut, not by the balloonist).
+freed a dragon, saved with the fairy and loaded that save again (it got there by a test shortcut, not by the balloonist); then played
+30 minutes with HD on in the Artisans world, Stone Hill and Peace Keepers: full speed, no sound gap.
 
 **Known:** water, some see-through textures and some menu pictures stay as on the disc. One short sound gap was measured with 0.1.0 on an
 M1 MacBook Pro busy with other programs.
