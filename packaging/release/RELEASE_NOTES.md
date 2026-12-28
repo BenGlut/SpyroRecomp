@@ -16,7 +16,8 @@ CHANGELOG.md.
 
 **What a test script did with a macOS kit of this version**, on a Mac mini (M6): updated a 0.1.0 folder ("Generate & rebuild", then
 PLAY from the launcher; the save, a setting and an old save state stayed), turned HD textures on, looked at the title, the menus, the
-Artisans world and Stone Hill with them, then played 5 minutes in Stone Hill: full speed, no sound gap.
+Artisans world and Stone Hill with them, then played 30 minutes with HD on, in the Artisans world, Stone Hill and Dark Hollow: full speed,
+no sound gap.
 
 **Known:** with HD on, the original textures show after a save state is loaded, until the game loads new ones. Water, some see-through
 textures and some menu pictures stay as on the disc. One short sound gap was measured with 0.1.0 on an M1 MacBook Pro busy with other

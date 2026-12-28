@@ -8,10 +8,8 @@ really made in HD (matched_draws, beside it, only says that the pack has a pictu
 The pack needs the levels' data members (--levels 3,22,24 and 36 for level 21, 48 for 31, 72 for 51).
 Start: HD_PACK=<pack> IR=4x tools/run/run.sh build-release tools/run/hd_count.py [21]"""
 import json, subprocess
-import spyro
 from spyro import *
 
-NEXT = 0x8007C188                       # the level number that the loading copies to LEVEL (0x8001921c)
 NAMES = {21: 'peace-keepers-level-1', 31: 'magic-crafters-level-1', 51: 'dream-weavers-level-1'}
 langs = sys.argv[1:] == ['langs']
 target = int(sys.argv[1]) if len(sys.argv) > 1 and not langs else None
@@ -45,26 +43,7 @@ tap('CROSS', 450, 'card'); look('memory-card')
 tap('CROSS', 450, 'slots'); look('save-slots')
 a = hd(); tap('CROSS', 200, 'load-chosen'); level(); row('loading the Artisans world', a, hd()); look('artisans')
 
-real = spyro.frames; want = None
-def poked(n):
-    """the same steps, a few at a time, writing the destination while the game is not playing"""
-    while n > 0:
-        real(min(n, 4)); n -= 4
-        if want and u32(STATE) != PLAYING and u32(LEVEL) != want: call('write_ram', addr=hex(NEXT), val=hex(want))
-spyro.frames = poked
-for x, y in PORTAL[:3]:
-    camera['yaw'] = None; say('toward', (x, y), 'reached', walk_to(x, y), 'at', pos())
-want = target; home = u32(LEVEL); a = hd()
-for turn in range(8):                    # into the arch: walk past it (a stuck walk jumps), back off and again
-    if u32(LEVEL) != home or u32(STATE) != PLAYING: break
-    for x, y, near in ((112000, 56300, 300), (*PORTAL[2], 900)):
-        camera['yaw'] = None; say('toward', (x, y), 'reached', walk_to(x, y, near=near, limit=25), 'at', pos(), 'state', u32(STATE))
-        if u32(LEVEL) != home or u32(STATE) != PLAYING: break
-end = time.time() + 120
-while time.time() < end and u32(LEVEL) == home: spyro.frames(20)
-if u32(LEVEL) == home: fail(f'the portal was not entered: state {u32(STATE)} at {pos()}')
-want = None; level(); say('asked for', target or 11, 'in level', u32(LEVEL))
-if target and u32(LEVEL) != target: fail('another level than the one asked for')
+a = hd(); through_portal(target)
 row(f'loading {name}', a, hd()); look(name)
 for k in range(3): press(['UP', 'UP+LEFT', 'UP'][k], hold=60, after=10); playing()
 look(name + '-walked')

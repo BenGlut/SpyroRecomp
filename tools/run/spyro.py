@@ -85,6 +85,33 @@ def load_game():
 MOVES = [('UP', 80, 6), ('UP+CROSS', 30, 5), ('LEFT', 30, 3), ('RIGHT', 30, 3), ('UP+SQUARE', 80, 3), ('CIRCLE', 10, 2), ('DOWN', 50, 3),
          ('UP+LEFT', 40, 2), ('UP+RIGHT', 40, 2), ('L2', 40, 1), ('R2', 40, 1), ('CROSS', 10, 1), ('', 100, 1)]
 PORTAL = [(86000, 48800), (92000, 50700), (101000, 53000), (106000, 54500)]     # the way from the start into Stone Hill
+NEXT = 0x8007C188                       # the level number that the loading copies to LEVEL (0x8001921c)
+def through_portal(target=None):
+    """From the start of the Artisans home world, through Stone Hill's arch, until Spyro plays in the level. With [target], that level's number is
+    written where the game keeps the destination while it loads (a working trick, not something a player does)."""
+    global frames
+    real = frames; want = target; home = u32(LEVEL)                  # both now: the arch can take him before the walk ends
+    def poked(n):
+        """the same steps, a few at a time, writing the destination while the game is not playing"""
+        while n > 0:
+            real(min(n, 4)); n -= 4
+            if want and u32(STATE) != PLAYING and u32(LEVEL) != want: call('write_ram', addr=hex(NEXT), val=hex(want))
+    frames = poked
+    try:
+        for x, y in PORTAL[:3]:
+            if u32(LEVEL) != home: break
+            camera['yaw'] = None; say('toward', (x, y), 'reached', walk_to(x, y), 'at', pos())
+        for turn in range(8):            # into the arch: walk past it (a stuck walk jumps), back off and again
+            if u32(LEVEL) != home or u32(STATE) != PLAYING: break
+            for x, y, near in ((112000, 56300, 300), (*PORTAL[2], 900)):
+                camera['yaw'] = None; say('toward', (x, y), 'reached', walk_to(x, y, near=near, limit=25), 'at', pos(), 'state', u32(STATE))
+                if u32(LEVEL) != home or u32(STATE) != PLAYING: break
+        end = time.time() + 120
+        while time.time() < end and u32(LEVEL) == home: frames(20)
+        if u32(LEVEL) == home: fail(f'the portal was not entered: state {u32(STATE)} at {pos()}')
+        want = None; level(); say('asked for', target or 11, 'in level', u32(LEVEL))
+        if target and u32(LEVEL) != target: fail('another level than the one asked for')
+    finally: frames = real
 DIRS = ['UP', 'UP+LEFT', 'LEFT', 'DOWN+LEFT', 'DOWN', 'DOWN+RIGHT', 'RIGHT', 'UP+RIGHT']      # 45 degrees apart, as seen by the camera
 camera = {'yaw': None, 'sign': 1}
 def wrap(a): return (a + math.pi) % (2 * math.pi) - math.pi

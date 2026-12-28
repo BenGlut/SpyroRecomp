@@ -87,7 +87,7 @@
 |---|---|---|
 | <img src="docs/readme/i-played.svg" width="24" height="24" alt=""> | **Levels** | The home world was played and its first dragons freed. In Stone Hill, the first level, a script reached the exit and returned home, trying again from save states: not in one run. The other levels are not tested |
 | <img src="docs/readme/i-speed.svg" width="24" height="24" alt=""> | **Speed** | The original speed of the European disc, measured during 30 minutes without a stop |
-| <img src="docs/readme/i-start.svg" width="24" height="24" alt=""> | **Sound** | Music from the disc, at the disc's level. 30 minutes on a Mac mini (M4) had no gap; an M1 MacBook Pro, busy with other programs, had one short gap after 13 minutes |
+| <img src="docs/readme/i-start.svg" width="24" height="24" alt=""> | **Sound** | Music from the disc, at the disc's level. 30 minutes with HD textures on, on a Mac mini (M6), had no gap; an M1 MacBook Pro, busy with other programs, had one short gap after 13 minutes |
 | <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **Memory card** | The fairy saved the game, and it was loaded again after a restart |
 | <img src="docs/readme/i-region.svg" width="24" height="24" alt=""> | **Languages** | English was played. In French, German, Spanish and Italian the title, the memory card screens and the pause menu were looked at |
 | <img src="docs/readme/i-disc.svg" width="24" height="24" alt=""> | **BIOS** | None to find: the free OpenBIOS is built in |
@@ -192,7 +192,7 @@ computer, from your own disc. No artwork is downloaded or included. In the launc
 | **Time, once** | Under 4 minutes on a Mac mini (M6), not counting the 50 MB download |
 | **Disk** | 1.5 GB; 2.3 GB at the most while the pack is made |
 | **Memory while you play** | About 1.3 GB |
-| **Speed with HD at 4x** | Full speed on a Mac mini (M6): 5 minutes in Stone Hill, no sound gap |
+| **Speed with HD at 4x** | Full speed on a Mac mini (M6): 30 minutes in the Artisans world, Stone Hill and Dark Hollow, no sound gap |
 | **Needs** | The OpenGL renderer. For the second pass (AI), a graphics card with Vulkan or Metal; without one you get the first pass alone |
 
 The first pass cleans up and rounds the outlines, the second is an AI (Real-ESRGAN, about 50 MB downloaded once). 76,946 of the

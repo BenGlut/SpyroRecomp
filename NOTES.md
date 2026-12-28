@@ -109,6 +109,14 @@ Kit built from 99a0a65 (engine a10dd7b4); what changed since is test scripts, do
   HD: `docs/hd-coverage.json`. Memory 933 to 1,278 MB along that route.
 - **5 minutes with HD on** (`tools/run/kit.sh soak`, real sound device at volume 0, hidden window): 49.74 pictures a second, slowest half
   minute 49.72, 41 % of a core, 1,279 MB at the end (1,289 MB at most), 0 sound gaps, 0 unknown code.
+- **30 minutes with HD on** (`PLACES=10,11,12 GAMEOVER=1 kit.sh soak <kit> 30`, the same installed kit, random moves of a script): ten
+  minutes each in the Artisans home world (level 10), Stone Hill (11) and Dark Hollow (12). 49.75 pictures a second, slowest half minute
+  49.72, 0 sound gaps, 0 unknown code, no stop. Sound read by the Mac mini's own speakers (the default output) at volume 0: 1,801 s in
+  1,801 s. Memory 1,262 MB at most, 36 % of a core on average (`monitor.log`). HD share of the textured draws: 95.2, 95.7 and 93.5 %. Other
+  games' tests ran on the machine (load 3 to 44). After the 30 minutes, every life was lost in Alpine Ridge (31) and the Game Over screen
+  was left with START.
+- Earlier tries of that half hour ended on the script's own faults, not on the game's. In two of them a gap was counted while the machine's
+  load was 36 to 50: three in the first 30 s of one, one on the Game Over screen of another.
 - **Not done:** HD in the other languages' menus, the other levels with this kit, HD with a real window.
 
 ## Textures (read on the disc and in video memory, 2026-12-26)

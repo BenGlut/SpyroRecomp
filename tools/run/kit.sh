@@ -8,6 +8,7 @@
 #                                     says it succeeded too (rule C53).
 # kit.sh compare <newer kit.zip> <updated folder>   only the end of 'update', when that stopped after the build: the old state, then the two programs.
 # kit.sh soak <built kit folder> <min>  open it, PLAY, load that save and play at normal speed on the real sound device, the volume at 0.
+#                                     CONFIRM=1: the folder was copied from another machine, the launcher asks to confirm BIOS and disc once.
 # The disc is given with --disc at the first opening: the system's file window cannot be scripted. Windows hidden (SHOW=1: shown, as a player
 # sees them). KIT_PATH=<dirs>: where cmake, ninja and python3 are, if a login shell does not find them. Pictures in logs/kit.
 # Heavy: first through tools/heavy_lock.sh, soak through shared/alone.sh (it measures speed and sound).
@@ -36,7 +37,8 @@ open_kit() {                       # open_kit <name> <seconds to wait> <launcher
   done
   echo "FAILED: $name: the game did not start"; grep -v audiodiag "$L/$name.log" | tail -15 | cut -c1-200; exit 1
 }
-play() { echo "wait:120;shot:$L/$1-1.png;click:969,820;wait:54000"; }           # the PLAY button of the launcher
+play() { echo "wait:120;wait-ready;wait:60;shot:$L/$1-1.png;click:969,820;wait:54000"; }   # the PLAY button of the launcher, once it has
+                                   # checked the player's content (with an HD pack on a loaded machine that takes a while)
 saved() {                          # C: the memory card of the kit that holds the game's save file
   local f; C=""
   for f in $(find "$K" -name card1.mcd); do head -c 8192 "$f" | grep -q BESCES-01438 && { C="$f"; return 0; }; done
@@ -141,7 +143,8 @@ else: s += '\n[audio]\nvolume = 0\n'
 open(p, 'w').write(s)
 PY
   echo "volume 0 in ${f#$K/}"; done
-  open_kit soak 120 "$(play soak)" --debug-port 4377     # not the default: other games of this Mac use it
+  P="$(play soak)"; [ -n "${CONFIRM:-}" ] && P="wait:120;wait-ready;wait:60;click:483,759;wait:600;$P"
+  open_kit soak 600 "$P" --debug-port 4377     # not the default: other games of this Mac use it
   STOP_ON_GAP="${STOP_ON_GAP-1}" "$PY" tools/run/monitor.py "$L/monitor.log" "$K/build-release" & M=$!   # ends with the game; the first gap ends both
   CARD="$C" SOUND_TAP=0 TAIL=80 route soak tools/run/soak.py "$MIN"; stop; wait $M
   echo "KIT SOAK OK" ;;

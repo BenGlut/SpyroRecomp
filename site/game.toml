@@ -99,7 +99,7 @@ state = "Run by test scripts on macOS"
 
 [[status]]
 area = "30 minutes without a stop"
-state = "Passed by a script on a Mac mini (M4), from the macOS kit: full speed, no sound gap"
+state = "Passed by a script on a Mac mini (M6), from the 0.2.0 macOS kit with HD textures on, in three places: full speed, no sound gap"
 
 [[status]]
 area = "Levels and bosses"
