@@ -1,6 +1,6 @@
 #!/bin/bash
 # fifty.sh [steps]: the checks of "50 pictures a second" on build-release/ (built first when the mod is newer than it). Heavy.
-# Steps, all by default: compare (with and without the mod, one state) route (a new game saved) world (Magic Crafters) languages (the four others).
+# Steps, all by default: compare (with and without the mod, one state) route (a new game saved) world (Beast Makers) languages (the four others).
 # anim (not by default): the code that writes an object's animation, on build-measure/ (built when the steps ask for it).
 # Each leaves logs/fifty/<step>.log and its pictures; a step that fails does not stop the others. Exit 0 = every step passed.
 cd "$(dirname "$0")/../.." || exit 1
@@ -25,7 +25,7 @@ if [[ $STEPS == *" anim "* ]]; then
 fi
 [[ $STEPS == *" compare "* ]] && { PSX_X_DEBUG_PAUSE=1 run compare smooth.py; rm -f saves-test/card1.mcd; }
 [[ $STEPS == *" route "* ]] && run route route.py new
-[[ $STEPS == *" world "* ]] && PLAYER_VIDEO=1 run world world.py new 30
+[[ $STEPS == *" world "* ]] && PLAYER_VIDEO=1 run world world.py new 40
 [[ $STEPS == *" languages "* ]] && for n in 1 2 3 4; do run lang-$n languages.py $n; done
 echo "vsync timeouts: $(grep -l 'VSync: timeout' $OUT/*-game.log | wc -l | tr -d ' ') runs"
 exit $FAIL

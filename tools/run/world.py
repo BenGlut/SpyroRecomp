@@ -11,6 +11,7 @@ from spyro import *
 
 if len(sys.argv) < 2 or sys.argv[1] not in ('new', 'load'): sys.exit(__doc__)
 WORLD = int(sys.argv[2]) if len(sys.argv) > 2 else 20
+OVER = 5                                       # the state of the "Game over" screen: the walk fell too often
 DRAGON = 250                                   # the object class of a dragon's statue (four of them in the Artisans and in Stone Hill)
 def card(): return hashlib.sha1(open(CARD, 'rb').read()).hexdigest()[:12]
 def dragons(): return [(o[2], o[3]) for o in objects() if o[1] == DRAGON]
@@ -26,7 +27,8 @@ if sys.argv[1] == 'load':
     report(); print('WORLD LOAD OK'); sys.exit(0)
 
 smooth = lambda on: os.environ.get('SMOOTH') and call('mod_cmd', name='spyro_smooth', args=on)
-smooth('0'); through_portal(WORLD); smooth('1'); playing()     # the walk into the arch is timed for 25 pictures a second; frames(100); note('arrived'); speed('arrived')
+smooth('0'); through_portal(WORLD); smooth('1'); playing()     # the walk into the arch is timed for 25 pictures a second
+frames(100); note('arrived'); speed('arrived')
 home = pos()[:2]; found = dragons(); say('level', u32(LEVEL), 'at', pos(), 'dragons', found)
 if not found: fail('no dragon statue in this world')
 freed = False
@@ -37,6 +39,7 @@ for x, y in sorted(found, key=lambda d: math.dist(d, home)):
         end = time.time() + 40
         while time.time() < end and u32(STATE) not in (PLAYING, FAIRY): frames(50)      # the dragon speaks: touch nothing
         if u32(STATE) == FAIRY: break
+        if u32(STATE) == OVER: fail('game over: the walk fell too often in this world')
         camera['yaw'] = None; walk_to(x, y, near=400, limit=12)
         woke = woke or u32(STATE) == FREEING
         if u32(STATE) == PLAYING: press('CROSS', hold=8, after=90)

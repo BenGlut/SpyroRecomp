@@ -20,17 +20,18 @@ say('objects', len(a), 'animated', len(moving), 'kinds', {c: k for c, k in kinds
 for k in chosen:
     r = call('wtrace_add', lo=hex(base + k * 0x58 + 0x3c), hi=hex(base + k * 0x58 + 0x44))
     if not r.get('ok'): fail(f'wtrace_add: {r}')
-seen = call('wtrace_dump', count=1).get('total', 0)
-frames(30)
-r = call('wtrace_dump', count=2000)
-if not r.get('ok'): fail(f'wtrace_dump: {r}')
-places = collections.Counter(); samples = {}
-for e in r['entries'][-(r['total'] - seen):]:
-    at = int(e['addr'], 16) & 0x1FFFFF; off = (at - (base & 0x1FFFFF)) % 0x58; k = (at - (base & 0x1FFFFF)) // 0x58
-    key = (e['func'], e['pc'], off, e['w'])
-    places[key] += 1; samples.setdefault(key, (k, e['old'], e['new'], e['ra']))
-say('writes traced', r['total'] - seen)
+say('list', hex(base), 'ranges', call('wtrace_ranges'))
+start = frame(); frames(30)
+places = collections.Counter(); samples = {}; total = 0
+for k in chosen:
+    lo = (base + k * 0x58 + 0x3c) & 0x1FFFFFFF
+    r = call('wtrace_dump', count=2048, newest=1, addr_lo=hex(lo), addr_hi=hex(lo + 8), frame_lo=start)
+    if not r.get('ok'): fail(f'wtrace_dump: {r}')
+    for e in r['entries']:
+        key = (e['func'], e['pc'], int(e['addr'], 16) - lo + 0x3c, e['w'])
+        places[key] += 1; total += 1; samples.setdefault(key, (k, e['old'], e['new'], e['ra'], e['dma_ch']))
+say('writes traced', total, 'in the trace', r['total'])
 for (func, pc, off, w), n in places.most_common(60):
-    k, old, new, ra = samples[(func, pc, off, w)]
-    print(f'  func {func} pc {pc} ra {ra} +{off:#x} width {w}: {n} times, e.g. object {k} {old} -> {new}')
+    k, old, new, ra, dma = samples[(func, pc, off, w)]
+    print(f'  func {func} pc {pc} ra {ra} +{off:#x} width {w} dma {dma}: {n} times, e.g. object {k} {old} -> {new}')
 print('ANIM done')
