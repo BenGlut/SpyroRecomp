@@ -18,5 +18,5 @@ else:
     say('loaded', got, 'saved', want['pos'], 'level', u32(LEVEL), 'state', u32(STATE))
     if u32(LEVEL) != want['level'] or u32(STATE) != PLAYING or max(abs(a - b) for a, b in zip(got, want['pos'])) > 200:
         fail('the old state did not bring Spyro back to its place')
-    press('UP', hold=60, after=30); playing()
+    playing()                                            # and the game goes on from there (no walk: the fairy stands ahead)
 print('OLD STATE OK')

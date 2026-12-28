@@ -6,6 +6,7 @@
 #                                       and a save state made just before with the older version loads.
 #                                     It then sets up the same zip in <folder>-fresh and compares the two programs: an update that compiled nothing
 #                                     says it succeeded too (rule C53).
+# kit.sh compare <newer kit.zip> <updated folder>   only the end of 'update', when that stopped after the build: the old state, then the two programs.
 # kit.sh soak <built kit folder> <min>  open it, PLAY, load that save and play at normal speed on the real sound device, the volume at 0.
 # The disc is given with --disc at the first opening: the system's file window cannot be scripted. Windows hidden (SHOW=1: shown, as a player
 # sees them). KIT_PATH=<dirs>: where cmake, ninja and python3 are, if a login shell does not find them. Pictures in logs/kit.
@@ -62,6 +63,16 @@ if not re.search(r'(?m)^debug_port\s*=', s):
 PY
   done; return 0
 }
+new_setup() {                       # new_setup <zip>: the same zip set up as a new player in $K-fresh; the program must be the one of $K
+  local Z="$1" U="$K" now new_one
+  now="$(sig "$U/build-release/Spyro_the_Dragon")"; K="$U-fresh"; rm -rf "$K" "$L"/fresh*
+  mkdir -p "$K" && unzip -q "$Z" -d "$K" && own_port || exit 1
+  SILENT=1 open_kit fresh 1800 "$(setup_script fresh)" --disc "$CUE"; stop
+  new_one="$(sig "$K/build-release/Spyro_the_Dragon")"; K="$U"
+  printf 'before the update: %s\nafter the update:  %s\nset up anew:       %s\n' "${was:-not kept}" "$now" "$new_one"
+  [ "$now" = "$new_one" ] || { echo "FAILED: the updated program is not the one that a new player gets"; exit 1; }
+  [ "$now" != "${was:-}" ] || { echo "FAILED: the program did not change"; exit 1; }
+}
 case "$MODE" in
 first)
   Z="$2"; K="$3"; [ -e "$K" ] && { echo "$K exists"; exit 2; }; rm -rf "$L"/open* "$L"/again*
@@ -109,14 +120,15 @@ PY
   SILENT=1 open_kit after 120 "$(play after)"                  # the second start: the launcher and PLAY, no setup
   grep -q '^codegen_setup:' "$L/after.log" && { echo "FAILED: the setup opened again"; exit 1; }
   CARD="$C" route load tools/run/route.py load; CARD="$C" route state-load tools/run/old_state.py load; stop
-  now="$(sig "$K/build-release/Spyro_the_Dragon")"; U="$K"; K="$K-fresh"; rm -rf "$K" "$L"/fresh*
-  mkdir -p "$K" && unzip -q "$Z" -d "$K" && own_port || exit 1
-  SILENT=1 open_kit fresh 1800 "$(setup_script fresh)" --disc "$CUE"; stop
-  new_one="$(sig "$K/build-release/Spyro_the_Dragon")"; K="$U"
-  printf 'before the update: %s\nafter the update:  %s\nset up anew:       %s\n' "$was" "$now" "$new_one"
-  [ "$now" = "$new_one" ] || { echo "FAILED: the updated program is not the one that a new player gets"; exit 1; }
-  [ "$now" != "$was" ] || { echo "FAILED: the program did not change"; exit 1; }
+  new_setup "$Z"
   echo "KIT UPDATE OK: same program as a new setup; the save, the volume setting and the file under mods stayed; the second start went to the game; the old save state loaded" ;;
+compare)
+  Z="$2"; K="$3"; saved || { echo "FAILED: this folder holds no save"; exit 1; }
+  SILENT=1 open_kit after 120 "$(play after)"
+  grep -q '^codegen_setup:' "$L/after.log" && { echo "FAILED: the setup opened again"; exit 1; }
+  CARD="$C" route load tools/run/route.py load; CARD="$C" route state-load tools/run/old_state.py load; stop
+  new_setup "$Z"
+  echo "KIT COMPARE OK: same program as a new setup; the old save state loaded" ;;
 soak)
   K="$2"; MIN="$3"; saved || { echo "FAILED: this kit holds no save: run 'first' before"; exit 1; }
   [ -f "$K/build-release/settings.toml" ] || : > "$K/build-release/settings.toml"          # no sound out of this computer
@@ -133,5 +145,5 @@ PY
   STOP_ON_GAP="${STOP_ON_GAP-1}" "$PY" tools/run/monitor.py "$L/monitor.log" "$K/build-release" & M=$!   # ends with the game; the first gap ends both
   CARD="$C" SOUND_TAP=0 TAIL=80 route soak tools/run/soak.py "$MIN"; stop; wait $M
   echo "KIT SOAK OK" ;;
-*) sed -n 2,12p "$0"; exit 2 ;;
+*) sed -n 2,13p "$0"; exit 2 ;;
 esac
