@@ -49,6 +49,11 @@ window_title = "Spyro the Dragon Recompiled"
 memcard_dir = "saves"
 overlay_cache = true
 
+# 50 pictures a second (spyro.smooth-motion): the guest processor is charged 1/3 while the mod holds the gate open; without the mod, never.
+[timing]
+guest_cycle_scale = 3
+guest_cycle_scale_gated = true
+
 [video]
 renderer = "opengl"
 aspect_ratio = "4:3"

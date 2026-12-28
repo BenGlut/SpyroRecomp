@@ -20,8 +20,9 @@ def play(mode):
     if not r.get('ok'): fail(f'mod_cmd: {r}')
     for _ in range(2): state('load', 5); frames(60)           # the first load of a run does not always replay the same
     before, start, walk, jump = objects(), pos(), [], []
-    put(1, 'UP'); watch(150, walk); put(1); watch(50, walk)
-    put(1, 'CROSS'); watch(6, jump); put(1); watch(94, jump)
+    put(1, 'CROSS'); watch(10, jump); put(1); watch(90, jump)    # the jump first: walking on meets a dragon's statue
+    put(1, 'UP'); watch(70, walk); put(1); watch(30, walk)
+    say(f'mode {mode}: state after the walk', u32(STATE))
     after = objects()
     shot(f'mode-{mode}')
     z = [p[2] for p, _, _ in jump]; ground = z[0]; up = [abs(v - ground) for v in z]

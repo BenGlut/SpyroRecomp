@@ -3,6 +3,8 @@
  * The game counts the VBlanks a picture took (main, 0x80015E00) and moves by that many, but never by less than 2, and it shows a new
  * picture only when 2 VBlanks passed since the one before (each of its flip loops). With the option on, and only while a level is
  * played (state 0), both limits are 1. A picture that takes longer still counts its 2 VBlanks: the game is slower to draw, not slower.
+ * The console has not the time to work and draw in 1 VBlank: the guest processor is charged a third while a level is played
+ * (game.toml, [timing]), except in the flip loops, whose VSync(0) counts its own turns before it gives up.
  * Menus, pause, dragons, fairy and film scenes keep the game's own 2.
  *
  * The hooks run before one instruction each (game.toml, mod_instruction_sites); no instruction is changed. */
@@ -30,14 +32,21 @@ std::atomic<int> paused_by_test{0};
 bool fast() { return !paused_by_test.load(std::memory_order_relaxed) && psx_mod_read_word(kState) == 0; }
 
 /* The value taken when the count is under 2 is $s1, which main sets once before its loop. */
-void delta_floor(CPUState* cpu, uint32_t) { cpu->gpr[17] = fast() ? 1u : 2u; }
+void delta_floor(CPUState* cpu, uint32_t) {
+    const bool f = fast();
+    cpu->gpr[17] = f ? 1u : 2u;
+    psx_mod_set_guest_cycle_scale_gate(f ? 1 : 0);
+}
 
 /* $v0 = VBlanks since the last picture was shown; under 2 the loop waits one more. */
 void flip_wait(CPUState* cpu, uint32_t) {
-    if (fast() && static_cast<int32_t>(cpu->gpr[2]) >= 1) {
+    const bool f = fast();
+    const bool go = f && static_cast<int32_t>(cpu->gpr[2]) >= 1;
+    if (go) {
         if (cpu->gpr[2] == 1u) psx_mod_counter_add("spyro.smooth.pictures_after_1_vblank", 1);
         cpu->gpr[2] = 2u;
     }
+    psx_mod_set_guest_cycle_scale_gate(go ? 1 : 0); /* open for the next step and picture, shut while the loop waits */
 }
 
 int command(const char* args, char* reply, int cap) {
