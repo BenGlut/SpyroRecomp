@@ -1,0 +1,23 @@
+format_version = 14
+id = "spyro.smooth-motion"
+version = "1.0.0"
+name = "50 pictures a second"
+author = "SpyroRecomp"
+description = "A new picture at every refresh of the PAL console while a level is played, 50 a second in place of 25. The game keeps its speed. Menus, the pause screen, dragons and film scenes stay as on the disc."
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SCES-01438"
+
+[[feature]]
+id = "smooth-motion"
+name = "50 pictures a second"
+description = "Levels only. Not yet played by a person."
+group = "Gameplay"
+default_enabled = false
+
+[[plugin]]
+feature = "smooth-motion"
+id = "spyro.smooth-motion"

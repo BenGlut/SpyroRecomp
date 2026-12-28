@@ -51,6 +51,9 @@ target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/mods/plugins/spy
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/mods/plugins/spyro_hd_textures.cpp" PROPERTIES
     COMPILE_DEFINITIONS "SPYRO_PYTHON=\"${Python3_EXECUTABLE}\";SPYRO_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"")
 
+# 50 pictures a second (spyro.smooth-motion).
+target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/mods/plugins/spyro_smooth.cpp")
+
 foreach(_cfg game.toml game_options.toml)
     add_custom_command(TARGET psx-runtime POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different

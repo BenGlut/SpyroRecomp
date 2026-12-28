@@ -34,6 +34,11 @@ if [ -n "${HD_STUDY:-}${HD_PACK:-}" ]; then
   [ -f "$MODS/state.toml" ] || echo 'format_version = 2' > "$MODS/state.toml"; cp "$MODS/state.toml" "$MODS/state.toml.before"
   printf '\n[[package]]\nid = "psx.enhancement.hd-textures"\n\n[[feature]]\npackage_id = "psx.enhancement.hd-textures"\nid = "hd-textures"\nenabled = true\n' >> "$MODS/state.toml"
 fi
+# SMOOTH=1: the option "50 pictures a second" on; the debug command "mod_cmd spyro_smooth 0" then compares without it.
+if [ -n "${SMOOTH:-}" ]; then
+  [ -f "$MODS/state.toml" ] || echo 'format_version = 2' > "$MODS/state.toml"; [ -f "$MODS/state.toml.before" ] || cp "$MODS/state.toml" "$MODS/state.toml.before"
+  printf '\n[[package]]\nid = "spyro.smooth-motion"\n\n[[feature]]\npackage_id = "spyro.smooth-motion"\nid = "smooth-motion"\nenabled = true\n' >> "$MODS/state.toml"
+fi
 trap '[ -n "$G" ] && { kill $G 2>/dev/null; wait $G 2>/dev/null; }; hd_off' EXIT
 start() {                                   # 0 = the game runs and its debug server listens
   echo "window: $1"
