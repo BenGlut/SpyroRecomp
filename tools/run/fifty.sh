@@ -1,6 +1,7 @@
 #!/bin/bash
 # fifty.sh [steps]: the checks of "50 pictures a second" on build-release/ (built first when its sources changed). Heavy.
 # Steps, all by default: compare (with and without the mod, one state) route (a new game saved) world (Peace Keepers) languages (the four others).
+# world25 (not by default): the world step without the mod, to tell the mod's faults from the script's own falls.
 # anim (not by default): the code that writes an object's animation, on build-measure/ (built when the steps ask for it).
 # Each leaves logs/fifty/<step>.log and its pictures; a step that fails does not stop the others. Exit 0 = every step passed.
 cd "$(dirname "$0")/../.." || exit 1
@@ -38,6 +39,10 @@ fi
 [[ $STEPS == *" compare "* ]] && { PSX_X_DEBUG_PAUSE=1 run compare smooth.py; rm -f saves-test/card1.mcd; }
 [[ $STEPS == *" route "* ]] && run route route.py new
 [[ $STEPS == *" world "* ]] && PLAYER_VIDEO=1 run world world.py new 20
+if [[ $STEPS == *" world25 "* ]]; then
+  PLAYER_VIDEO=1 tools/run/run.sh build-release tools/run/world.py new 20 > $OUT/world25.log 2>&1; rc=$?
+  echo "== world25 (exit $rc)"; grep -E 'VBlanks a second|level [0-9]+ at|toward the dragon|OK|FAILED' $OUT/world25.log | cut -c1-220
+fi
 [[ $STEPS == *" languages "* ]] && for n in 1 2 3 4; do run lang-$n languages.py $n; done
 echo "vsync timeouts: $(grep -l 'VSync: timeout' $OUT/*-game.log | wc -l | tr -d ' ') runs"
 exit $FAIL
