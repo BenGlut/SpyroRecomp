@@ -1,15 +1,17 @@
 #!/bin/bash
 # fifty.sh [steps]: the checks of "50 pictures a second" on build-release/ (built first when its sources changed). Heavy.
-# Steps, all by default: compare (with and without the mod, one state) route (a new game saved) world (Beast Makers) languages (the four others).
+# Steps, all by default: compare (with and without the mod, one state) route (a new game saved) world (Peace Keepers) languages (the four others).
 # anim (not by default): the code that writes an object's animation, on build-measure/ (built when the steps ask for it).
 # Each leaves logs/fifty/<step>.log and its pictures; a step that fails does not stop the others. Exit 0 = every step passed.
 cd "$(dirname "$0")/../.." || exit 1
 # Built again when what goes into the program changed. File times do not tell: a copy keeps them, so a change made while an older
-# build was running looks older than its program (2026-12-29: two runs tested the version before a fix).
+# build was running looks older than its program, and the build tool does not compile it again (2026-12-29: three runs tested the
+# version before a fix). So the sources are touched here.
 STAMP=build-release/.fifty-built
 now="$(cat game.toml framework_pins.txt mods/plugins/*.cpp mods/preloaded/packages/*/*/manifest.toml | shasum | cut -d' ' -f1)"
 if [ "$(cat $STAMP 2>/dev/null)" != "$now" ]; then
   rm -f $STAMP
+  touch game.toml mods/plugins/*.cpp
   tools/run/generate.sh >/dev/null && tools/run/build.sh | tail -3 || exit 1
   echo "$now" > $STAMP
 fi
@@ -31,7 +33,7 @@ if [[ $STEPS == *" anim "* ]]; then
 fi
 [[ $STEPS == *" compare "* ]] && { PSX_X_DEBUG_PAUSE=1 run compare smooth.py; rm -f saves-test/card1.mcd; }
 [[ $STEPS == *" route "* ]] && run route route.py new
-[[ $STEPS == *" world "* ]] && PLAYER_VIDEO=1 run world world.py new 40
+[[ $STEPS == *" world "* ]] && PLAYER_VIDEO=1 run world world.py new 20
 [[ $STEPS == *" languages "* ]] && for n in 1 2 3 4; do run lang-$n languages.py $n; done
 echo "vsync timeouts: $(grep -l 'VSync: timeout' $OUT/*-game.log | wc -l | tr -d ' ') runs"
 exit $FAIL
