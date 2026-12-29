@@ -8,6 +8,7 @@ Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the p
 
 - **50 pictures a second**: while a level is played, a new picture 50 times a second in place of 25, at the game's own speed. Off by
   default, on the Mods page of the launcher. Menus, pause, dragons, the fairy and film scenes keep 25.
+  Spyro and the camera move 50 times a second; a level's creatures and objects keep the console's 25 moves a second.
 
 ### Known issues
 

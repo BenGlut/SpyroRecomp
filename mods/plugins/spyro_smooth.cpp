@@ -6,8 +6,13 @@
  * The console has not the time to work and draw in 1 VBlank: the guest processor is charged a third while a level is played
  * (game.toml, [timing]), except in the flip loops, whose VSync(0) counts its own turns before it gives up.
  * Menus, pause, dragons, fairy and film scenes keep the game's own 2.
- * Objects' animations advance by one step of 2 VBlanks each update (0x8005792c, with a second pass only when the count is 3 or 4):
- * on a 1-VBlank update the step is halved, the odd unit on every other one.
+ * The level's objects (creatures, moving things) are updated every other 1-VBlank turn, given the 2 VBlanks that passed, as at 25
+ * pictures: the game's own movement routines (0x8003d1dc..) know 2, 3 and 4 VBlanks and take 1 for 2, so given 1 they go twice as fast.
+ * Spyro and the camera are updated, and everything is drawn, 50 times a second. What lasts one turn and concerns them is carried
+ * over the turn they skip: a button newly pressed (0x8007DD08, read by level code for prompts and skips) is given to their next
+ * update, and the bits they raise in 0x8007F414, which Spyro's update clears every turn, are raised again.
+ * Outside the objects' update, animations advance by one step of 2 VBlanks each update (0x8005792c, with a second pass only when the
+ * count is 3 or 4): on a 1-VBlank update the step is halved, the odd unit on every other one.
  * What advances by a fixed amount per update or picture, whatever its length, advances on every other 1-VBlank one, or by half as
  * much: the update counter 0x8007BFF8 (blinks, short waits), the two phases of 0x8005623c (+2 each picture) and the gem counts
  * on screen (0x80059ff4: rolling figures, sliding, time shown, pulse).
@@ -17,7 +22,8 @@
  * Only for a fall, and only when the two speeds are close: pressed while rising, the game has just set the speed to 0 (0x80044ABC),
  * and after a save state is loaded the speed kept from before is another one.
  * Which one is "every other" comes from a count of the main loop's turns: the game's VBlank count restarts at each turn.
- * Not covered: what a level's own code does once per update (some sparkles and other effects may appear twice as often).
+ * Not covered: what a level's own code does once per update outside its objects, such as its particles (some sparkles and other
+ * effects may appear twice as often).
  *
  * The hooks run before one instruction each (game.toml, mod_instruction_sites); no instruction is changed. */
 #include <atomic>
@@ -55,6 +61,12 @@ constexpr Step kHud[] = {
     {0x8005A4ECu, 0xA022E93Eu, 2, 1}};  /* sliding out */
 constexpr uint32_t kGlideFalls[] = {0x8004BD4Cu, 0x8004BFB0u}; /* $v0 = measured fall speed, $v1 = gravity, not yet added */
 constexpr uint32_t kAdduFall = 0x00431021u;                     /* addu $v0,$v0,$v1 */
+/* The level's objects are updated by its own function, called at 0x80038CF0: jalr $v0. It copies the frame time to 0x8007BF8C, which
+ * their movement routines read. */
+constexpr uint32_t kObjects = 0x80038CF0u, kJalr = 0x0040F809u, kObjectsDone = 0x80038CF8u, kLuiV1 = 0x3C038008u;
+constexpr uint32_t kNothing = 0x8003195Cu;        /* a function of the game that only returns */
+constexpr uint32_t kPressed = 0x8007DD08u;        /* buttons newly pressed, for one turn of the main loop */
+constexpr uint32_t kSignals = 0x8007F414u;        /* bits Spyro's update reads and clears every turn */
 constexpr uint32_t kRise = 0x8007F4FCu;                         /* Spyro's vertical speed, measured on the last movement */
 constexpr int32_t kRiseStep = 384;                              /* more than one VBlank of a jump changes it by */
 constexpr uint32_t kRollStore = 0x8005A2B8u, kSwRoll = 0xAE020000u;   /* $v0 = the figure shown + 1 or 8, $a0 = the figure shown */
@@ -66,6 +78,14 @@ uint32_t loops; /* main loop turns, counted by delta_floor (game thread only) */
 int32_t rise_last, rise_before; /* kRise at the start of this turn and of the one before */
 uint32_t glide_loop;            /* the last turn that added gravity to a glide */
 bool glide_big;                 /* the next odd step of a glide is the larger one */
+
+uint32_t owed;                  /* VBlanks passed that the objects have not been given */
+uint32_t given_over;            /* the frame time to put back after their update, 0 when it was not changed */
+bool objects_running;           /* between the two hooks of an update that was not skipped */
+uint32_t pressed_kept;          /* presses of the skipped turns, not yet given to the objects */
+uint32_t pressed_added;         /* those added to the game's word for the update that runs */
+uint32_t signals_before;        /* kSignals before their update */
+uint32_t signals_raised;        /* the bits their last update raised */
 
 bool short_update() { return psx_mod_read_word(kDelta) == 1u; }
 bool held() { return short_update() && !(loops & 1u); }
@@ -79,7 +99,43 @@ void delta_floor(CPUState* cpu, uint32_t) {
     rise_before = rise_last;
     rise_last = static_cast<int32_t>(psx_mod_read_word(kRise));
     cpu->gpr[17] = f ? 1u : 2u;
+    if (!f) owed = pressed_kept = signals_raised = 0;
     psx_mod_set_guest_cycle_scale_gate(f ? 1 : 0);
+}
+
+void objects_begin(CPUState* cpu, uint32_t) {
+    const uint32_t delta = psx_mod_read_word(kDelta);
+    given_over = 0;
+    objects_running = false;
+    owed += delta;
+    if (owed < 2u) {
+        pressed_kept |= psx_mod_read_word(kPressed);
+        psx_mod_write_word(kSignals, psx_mod_read_word(kSignals) | signals_raised);
+        cpu->gpr[2] = kNothing;
+        return;
+    }
+    const uint32_t give = owed > 4u ? 4u : owed;
+    owed = 0;
+    if (give != delta) {
+        given_over = delta;
+        psx_mod_write_word(kDelta, give);
+    }
+    const uint32_t pressed = psx_mod_read_word(kPressed);
+    pressed_added = pressed_kept & ~pressed;
+    pressed_kept = 0;
+    if (pressed_added) psx_mod_write_word(kPressed, pressed | pressed_added);
+    signals_before = psx_mod_read_word(kSignals);
+    objects_running = true;
+}
+
+/* Also reached after a skipped update: the function that only returns comes back here. */
+void objects_end(CPUState*, uint32_t) {
+    if (!objects_running) return;
+    objects_running = false;
+    if (pressed_added) psx_mod_write_word(kPressed, psx_mod_read_word(kPressed) & ~pressed_added);
+    signals_raised = psx_mod_read_word(kSignals) & ~signals_before;
+    if (given_over) psx_mod_write_word(kDelta, given_over);
+    given_over = 0;
 }
 
 /* $v0 = VBlanks since the last picture was shown; under 2 the loop waits one more. */
@@ -150,6 +206,8 @@ int command(const char* args, char* reply, int cap) {
 
 bool register_all() {
     bool ok = psx_mod_register_instruction_plugin(kId, kDeltaFloor, kSlti2, delta_floor);
+    ok = psx_mod_register_instruction_plugin(kId, kObjects, kJalr, objects_begin) && ok;
+    ok = psx_mod_register_instruction_plugin(kId, kObjectsDone, kLuiV1, objects_end) && ok;
     ok = psx_mod_register_instruction_plugin(kId, kAnimStep, kSrlv, anim_step) && ok;
     ok = psx_mod_register_instruction_plugin(kId, kCountStore, kLuiAt, update_count) && ok;
     ok = psx_mod_register_instruction_plugin(kId, kPhaseStore, kSwPhase, phases) && ok;

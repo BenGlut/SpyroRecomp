@@ -6,6 +6,11 @@
 # world step before left in that world. The script's walk is not the same twice: WORLD_RUNS=3 plays world and world25 3 times each.
 # glide (not by default): the jump's and the glide's height, length and time, with and without the mod.
 # bridge (not by default, after route): stepped walks over Peace Keepers' first bridge, with and without the mod.
+# enemies (not by default, after route): what the objects of Stone Hill and Beast Makers do, with and without the mod.
+# writers (not by default, after route): the code that writes Beast Makers' moving objects, on build-measure/.
+# assault (not by default, after route): Stone Hill's nearest objects flamed and charged, with and without the mod.
+# deaths (not by default, after route): lives lost on stepped walks through Beast Makers, with and without the mod.
+# hits (not by default, after route): the same attacks in Stone Hill from the same spots, with and without the mod.
 # anim (not by default): the code that writes an object's animation, on build-measure/ (built when the steps ask for it).
 # Each leaves logs/fifty/<step>.log and its pictures; a step that fails does not stop the others. Exit 0 = every step passed.
 cd "$(dirname "$0")/../.." || exit 1
@@ -55,6 +60,15 @@ for i in $(seq ${WORLD_RUNS:-1}); do
   fi
 done
 [[ $STEPS == *" bridge "* ]] && { from_route; PSX_X_DEBUG_PAUSE=1 run bridge bridge.py; }
+[[ $STEPS == *" assault "* ]] && { from_route; PSX_X_DEBUG_PAUSE=1 run assault assault.py; }
+[[ $STEPS == *" deaths "* ]] && { from_route; PSX_X_DEBUG_PAUSE=1 run deaths deaths.py; }
+[[ $STEPS == *" hits "* ]] && { from_route; PSX_X_DEBUG_PAUSE=1 run hits hits.py; }
+[[ $STEPS == *" enemies "* ]] && for l in 11 40; do from_route; PSX_X_DEBUG_PAUSE=1 run enemies-$l enemies.py $l; done
+if [[ $STEPS == *" writers "* ]]; then
+  tools/run/build.sh measure | tail -3 || exit 1
+  from_route; free_port; tools/run/run.sh build-measure tools/run/writers.py 40 137 > $OUT/writers.log 2>&1; rc=$?
+  echo "== writers (exit $rc)"; grep -E 'class|object|write func|done$|FAILED' $OUT/writers.log | cut -c1-220; [ $rc = 0 ] || FAIL=1
+fi
 [[ $STEPS == *" world40 "* ]] && { from_route; PLAYER_VIDEO=1 run world40 world.py new 40; }
 [[ $STEPS == *" languages "* ]] && for n in 1 2 3 4; do run lang-$n languages.py $n; done
 echo "vsync timeouts: $(grep -l 'VSync: timeout' $OUT/*-game.log | wc -l | tr -d ' ') runs"

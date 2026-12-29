@@ -55,7 +55,7 @@ text = "A free BIOS comes with the kit: no PlayStation BIOS is needed"
 
 [[adds]]
 id = "hfr"
-text = "50 pictures a second in levels if you turn it on, in place of 25, at the same game speed"
+text = "50 pictures a second in levels if you turn it on, in place of 25, at the same game speed; creatures and objects move as on the console"
 
 [[controls]]
 pad = "D-pad"
@@ -111,7 +111,7 @@ state = "Stone Hill finished by a script that tried again from save states; in P
 
 [[status]]
 area = "50 pictures a second (off by default)"
-state = "Played by a test script on a Mac mini (M4): new game, Artisans, jump and glide compared with 25, a dragon freed and saved in Peace Keepers, a walk in Beast Makers, four languages at the title and pause. Not tried by a person"
+state = "Played by a test script on a Mac mini (M4): new game, Artisans, jump and glide compared with 25, objects of Stone Hill and Beast Makers moving as far as at 25, a dragon freed and saved in Peace Keepers, a walk in Beast Makers, four languages at the title and pause. Not tried by a person"
 
 [[status]]
 area = "Languages other than English"

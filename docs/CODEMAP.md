@@ -67,9 +67,12 @@ Version 0.4.0. psxrecomp 7bc00b0a09; recomp-ui c40e9d59d1
 
 ## tools/run
 - `anim.py`: which code advances the animation of an object.
+- `assault.py`: [level] [targets]: Spyro goes to the objects nearest to where he arrives (11 Stone Hill when no level is given), flames and charges each, the game ...
 - `bridge.py`: [walks]: world.py's walk over the first bridge of Peace Keepers, the game stepped, from one save state taken at the arrival, with and without "50 ...
 - `build.sh`: [measure]: the program, in build-release/.
 - `dbg.py`: Wait until the game made n more VBlanks: the same time for the game whether it is paced or runs as fast as it can.
+- `deaths.py`: [level] [walks]: how often Spyro dies on world.py's walk through a world (40, Beast Makers), with and without "50 pictures a second", the game ...
+- `enemies.py`: [level]: what the objects of a level do with and without "50 pictures a second", Spyro standing where he arrives (11 Stone Hill when no level is ...
 - `env.sh`: read by generate.sh, build.sh and run.sh.
 - `exit_level.py`: the change of level in both directions, then a save.
 - `exit_search.py`: <minutes> <x,y,z>: look for a way from Stone Hill's start to the place x,y,z (the way home), by trial with save states, and stop when the level is ...
@@ -81,6 +84,7 @@ Version 0.4.0. psxrecomp 7bc00b0a09; recomp-ui c40e9d59d1
 - `hd_count.py`: [level]: how much of what the game draws comes from the HD pack, screen by screen: the start, the title, the menus, the Artisans home world, then one ...
 - `hd_look.py`: how much of what the game draws comes from the HD pack.
 - `hd_state.py`: does the HD pack show at once after a save state is loaded in a new run of the game? hd_count.py saves the state (slot 6) in Stone Hill; this script ...
+- `hits.py`: [level] [targets]: the same attack on the same object, from the same spot, with and without "50 pictures a second".
 - `kit.sh`: first <kit.zip> <new folder> GitHub's macOS kit as a new player gets it, by clicks in its windows: unzip, open, "Generate & rebuild", "Confirm BIOS ...
 - `languages.py`: <n>: choose the n-th language after English at the title (0 = English), then picture the title menu, the memory card screen, and, from the save of ...
 - `launcher_hd.sh`: look | on | onplay | count | off <set up kit folder>: the switch "DualPass HD" of the launcher's Mods page, pressed as a player does, in that folder, ...
@@ -103,6 +107,7 @@ Version 0.4.0. psxrecomp 7bc00b0a09; recomp-ui c40e9d59d1
 - `vram_find.py`: <WAD.WAD> <vram-*.bin>...: where in WAD.WAD each part of the video memory comes from.
 - `walk.py`: "<steps>": press what the steps say and take a picture after each; for finding the way through a menu whose memory is not known.
 - `world.py`: new|load [level]: play another home world than the Artisans (20, Peace Keepers, when none is given). new From the save of "route.py new": into it ...
+- `writers.py`: LEVEL CLASS [CLASS...]: which code writes the objects of these classes, Spyro standing where he arrives in the level.
 
 ## tools/study
 - `file_refs.py`: <disc.cue or track01.bin> <program> [--base 0x...] [--words N]: names of disc files inside the program, with the pointers to them and the N words ...
@@ -140,6 +145,7 @@ By edition (the column DISC of the table above; 1 = `game.toml`). Empty = not kn
 | LEVEL | 0x8007c23c | `tools/run/spyro.py` |
 | POS | 0x8007d450 | `tools/run/spyro.py` |
 | SPYRO | 0x8007f3e8 | `tools/run/bridge.py` |
+| SPYRO | 0x8007f3e8 | `tools/run/deaths.py` |
 | SUB | 0x8007f708 | `tools/run/spyro.py` |
 
 ## Addresses of the game, where they are used
@@ -148,11 +154,15 @@ A line `{1: a, 2: b}[DISC]` gives the address in each edition of the table above
   - 4: pc = 0x80060D10
 - `mods/plugins/spyro_smooth.cpp`
   - 3: * The game counts the VBlanks a picture took (main, 0x80015E00) and moves by that many, but never by less than 2, and it shows a new
-  - 9: * Objects' animations advance by one step of 2 VBlanks each update (0x8005792c, with a second pass only when the count is 3 or 4):
-  - 12: * much: the update counter 0x8007BFF8 (blinks, short waits), the two phases of 0x8005623c (+2 each picture) and the gem counts
-  - 13: * on screen (0x80059ff4: rolling figures, sliding, time shown, pulse).
-  - 14: * While gliding (0x8004a76c's states) the game does not add gravity up: it sets the fall speed to the measured one plus gravity, once
-  - 17: * Only for a fall, and only when the two speeds are close: pressed while rising, the game has just set the speed to 0 (0x80044ABC),
+  - 10: * pictures: the game's own movement routines (0x8003d1dc..) know 2, 3 and 4 VBlanks and take 1 for 2, so given 1 they go twice as fast.
+  - 12: * over the turn they skip: a button newly pressed (0x8007DD08, read by level code for prompts and skips) is given to their next
+  - 13: * update, and the bits they raise in 0x8007F414, which Spyro's update clears every turn, are raised again.
+  - 14: * Outside the objects' update, animations advance by one step of 2 VBlanks each update (0x8005792c, with a second pass only when the
+  - 17: * much: the update counter 0x8007BFF8 (blinks, short waits), the two phases of 0x8005623c (+2 each picture) and the gem counts
+  - 18: * on screen (0x80059ff4: rolling figures, sliding, time shown, pulse).
+  - 19: * While gliding (0x8004a76c's states) the game does not add gravity up: it sets the fall speed to the measured one plus gravity, once
+  - 22: * Only for a fall, and only when the two speeds are close: pressed while rising, the game has just set the speed to 0 (0x80044ABC),
+  - 64: /* The level's objects are updated by its own function, called at 0x80038CF0: jalr $v0. It copies the frame time to 0x8007BF8C, which
 - `game.toml`
   - 41: "0x80015E0C", "0x8001E22C", "0x8001E260", "0x80020F14", "0x80020F48", "0x800212E4", "0x80021318",
   - 42: "0x80021FC4", "0x80021FF8", "0x80023010", "0x80023044", "0x80023548", "0x8002357C", "0x80023B0C",
@@ -160,12 +170,20 @@ A line `{1: a, 2: b}[DISC]` gives the address in each edition of the table above
   - 45: "0x8005A3DC", "0x8005A458", "0x8005A488", "0x8005A4EC",
 - `tools/run/anim.py`
   - 11: base = u32(0x8007C0FC); d = ram(base, 0x4000) + ram(base + 0x4000, 0x4000); n = 0
+- `tools/run/assault.py`
+  - 17: base = u32(0x8007C0FC); d = ram(base, 0x4000) + ram(base + 0x4000, 0x4000); n = 0
 - `tools/run/bridge.py`
   - 15: SPYRO, OVER = 0x8007F3E8, 5 # his own place (POS is the floor under him); the "Game over" screen
+- `tools/run/deaths.py`
+  - 15: SPYRO, OVER, DRAGON = 0x8007F3E8, 5, 250
+- `tools/run/enemies.py`
+  - 16: base = u32(0x8007C0FC); d = ram(base, 0x4000) + ram(base + 0x4000, 0x4000); n = 0
 - `tools/run/glide.py`
   - 4: The position at 0x8007D450 only follows Spyro on the ground (in the air it keeps the take-off point with z = 0), so the live one is found
   - 9: BASE, SIZE = 0x8007C000, 0x10000 # the window read at every VBlank
   - 52: if abs(x - g[0]) > 3000 or abs(y - g[1]) > 3000 or abs(z - g[2]) > 3000 or BASE + 4 * k == 0x8007D450: continue
+- `tools/run/hits.py`
+  - 18: base = u32(0x8007C0FC); d = ram(base, 0x4000) + ram(base + 0x4000, 0x4000); n = 0
 - `tools/run/monitor.py`
   - 46: return f'state {r(0x8007C0A4)} level {r(0x8007C23C)}'
 - `tools/run/objects.py`
@@ -181,6 +199,10 @@ A line `{1: a, 2: b}[DISC]` gives the address in each edition of the table above
   - 17: """The level's objects: (number, class, x, y, z). The list starts at the pointer at 0x8007C0FC, 0x58 bytes each, 0xFF ends it."""
   - 18: base = u32(0x8007C0FC); out = []
   - 88: NEXT = 0x8007C188 # the level number that the loading copies to LEVEL (0x8001921c)
+- `tools/run/writers.py`
+  - 13: note('arrived'); base = u32(0x8007C0FC)
+  - 15: say('object update', hex(u32(0x8007BF84)), 'level function', hex(u32(0x8007C000)))
+  - 17: r = call('wtrace_add', lo=hex(0x8007BF8C), hi=hex(0x8007BF90))
 - `NOTES.md`
   - 10: - Serial SCES-01438, volume SPYRO. Program SCES_014.38: load 0x80010000, entry 0x80060D10, size 0x6C000.
   - 15: starts it with LoadExec (code at 0x80030B20, "Launching Crash Demo"). It is not compiled and the port has not tried it.
