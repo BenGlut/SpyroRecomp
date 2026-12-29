@@ -1,13 +1,19 @@
 #!/bin/bash
-# fifty.sh [steps]: the checks of "50 pictures a second" on build-release/ (built first when the mod is newer than it). Heavy.
+# fifty.sh [steps]: the checks of "50 pictures a second" on build-release/ (built first when its sources changed). Heavy.
 # Steps, all by default: compare (with and without the mod, one state) route (a new game saved) world (Beast Makers) languages (the four others).
 # anim (not by default): the code that writes an object's animation, on build-measure/ (built when the steps ask for it).
 # Each leaves logs/fifty/<step>.log and its pictures; a step that fails does not stop the others. Exit 0 = every step passed.
 cd "$(dirname "$0")/../.." || exit 1
-BIN=build-release/Spyro_the_Dragon
-if ! [ "$BIN" -nt mods/plugins/spyro_smooth.cpp ] || ! [ "$BIN" -nt game.toml ]; then
+# Built again when what goes into the program changed. File times do not tell: a copy keeps them, so a change made while an older
+# build was running looks older than its program (2026-12-29: two runs tested the version before a fix).
+STAMP=build-release/.fifty-built
+now="$(cat game.toml framework_pins.txt mods/plugins/*.cpp mods/preloaded/packages/*/*/manifest.toml | shasum | cut -d' ' -f1)"
+if [ "$(cat $STAMP 2>/dev/null)" != "$now" ]; then
+  rm -f $STAMP
   tools/run/generate.sh >/dev/null && tools/run/build.sh | tail -3 || exit 1
+  echo "$now" > $STAMP
 fi
+echo "program built from $(echo "$now" | cut -c1-12)"
 OUT=logs/fifty; rm -rf $OUT saves-test/card1.mcd; mkdir -p $OUT; FAIL=0
 run() {                                   # run <name> <script> [arguments]
   local name=$1 i; shift
