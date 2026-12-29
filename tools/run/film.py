@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""film.py <folder> [of=<take>]: film about 30 seconds in the Artisans home world: running, jumping, gliding, flaming, gems, a dragon freed. Every guest picture
+"""film.py <folder> [of=<take>] [pictures=<n>]: film about 30 seconds in the Artisans home world: running, jumping, gliding, flaming, gems, a dragon freed. Every guest picture
 (frames/f0000.png and up), the game's sound (sound.wav), inputs.txt, take.txt. From a memory card save with the first dragon freed (route.py new).
 Start: IR=4x PSX_X_DEBUG_PAUSE=1 tools/run/run.sh build-release tools/run/film.py <folder>     (IR unset: the console's resolution)
 The scene is played once by the pad, then replayed from the same save state picture by picture, and once more at a stretch for the sound.
+pictures=<n>  keep only the first n pictures (the sound covers the whole scene).
 of=<take>  no new scene: the inputs.txt of that take, from the save state it left (same build, same card folder), so the same pictures at another resolution."""
 import math, os, random, sys
 from spyro import *
@@ -11,6 +12,7 @@ import dbg
 OUT = os.path.abspath(sys.argv[1]); FRAMES = f'{OUT}/frames'; os.makedirs(FRAMES, exist_ok=True)
 SECONDS = 30; NEED = SECONDS * 50
 OF = next((a[3:] for a in sys.argv[2:] if a.startswith('of=')), None)
+KEEP = next((int(a[9:]) for a in sys.argv[2:] if a.startswith('pictures=')), None)
 random.seed(7)
 load_game()
 r = call('pause')
@@ -59,7 +61,7 @@ def play(picture_each):
         if picture_each:
             for _ in range(n):
                 frames(1)
-                if not call('screenshot_hires', path=f'{FRAMES}/f{at:04d}.png').get('ok'): fail('no picture')
+                if (KEEP is None or at < KEEP) and not call('screenshot_hires', path=f'{FRAMES}/f{at:04d}.png').get('ok'): fail('no picture')
                 at += 1
         else: frames(n)
     b = tap(); end = (u32(STATE), u32(LEVEL), pos()); put(1); return end, a, b
@@ -74,7 +76,7 @@ with open(f'{OUT}/inputs.txt', 'w') as f:
     for bt, n in runs: f.write(f"{n} {'+'.join(k for k, i in BIT.items() if not bt >> i & 1) or '-'}\n")
 miss = call('dispatch_stats').get('miss_total')
 open(f'{OUT}/take.txt', 'w').write(f'''Spyro the Dragon (Europe), build of this project on macOS, take "main": the Artisans home world
-pictures: frames/f0000.png to f{total - 1:04d}.png, {total}, every guest picture, 50 a second, internal resolution {os.environ.get('IR', 'native')}
+pictures: frames/f0000.png to f{min(total, KEEP or total) - 1:04d}.png of a scene of {total}, every guest picture, 50 a second, internal resolution {os.environ.get('IR', 'native')}
 sound: sound.wav, 44100 Hz stereo, {b - a} samples, the same inputs played again from the same save state
 how it was played: by a script, not a person: from a save state, from a memory card save
 played again for the sound: {'the same end' if seen == again else 'NOT the same end'}
