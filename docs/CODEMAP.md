@@ -102,10 +102,12 @@ Version 0.4.0. psxrecomp 7bc00b0a09; recomp-ui c40e9d59d1
 - `soak.py`: <minutes>: play at normal speed without a pause and without help, for <minutes>.
 - `spyro.py`: what the routes of this game share. from spyro import * (connects to the running game, port 4377).
 - `steps.py`: what every route needs, any game.
+- `swamp.py`: Beast Makers' swamp (the low green ground that takes Spyro's health), with and without "50 pictures a second", the game stepped.
 - `tex_study.py`: what the game puts in video memory, for HD textures.
 - `tint.py`: <pack> <out>: a copy of an HD pack whose every picture is magenta where it draws, to see on screen which surfaces the pack serves (HD_PACK=<out> ...
 - `vram_find.py`: <WAD.WAD> <vram-*.bin>...: where in WAD.WAD each part of the video memory comes from.
 - `walk.py`: "<steps>": press what the steps say and take a picture after each; for finding the way through a menu whose memory is not known.
+- `walk40.py`: 25|50: world.py's real-time walk of Beast Makers ("world.py new 40"), as it is, with "50 pictures a second" off (25) or on (50) from the arrival.
 - `world.py`: new|load [level]: play another home world than the Artisans (20, Peace Keepers, when none is given). new From the save of "route.py new": into it ...
 - `writers.py`: LEVEL CLASS [CLASS...]: which code writes the objects of these classes, Spyro standing where he arrives in the level.
 
@@ -140,12 +142,20 @@ By edition (the column DISC of the table above; 1 = `game.toml`). Empty = not kn
 | DELTA | 0x8007bf94 | `tools/run/smooth.py` |
 | BASE | 0x8007c000 | `tools/run/glide.py` |
 | STATE | 0x8007c0a4 | `tools/run/spyro.py` |
+| STATE | 0x8007c0a4 | `tools/run/walk40.py` |
+| LIVES | 0x8007c100 | `tools/run/swamp.py` |
+| LIVES | 0x8007c100 | `tools/run/walk40.py` |
 | NEXT | 0x8007c188 | `tools/run/spyro.py` |
 | FLIP | 0x8007c220 | `tools/run/smooth.py` |
 | LEVEL | 0x8007c23c | `tools/run/spyro.py` |
+| LEVEL | 0x8007c23c | `tools/run/walk40.py` |
 | POS | 0x8007d450 | `tools/run/spyro.py` |
+| POS | 0x8007d450 | `tools/run/walk40.py` |
 | SPYRO | 0x8007f3e8 | `tools/run/bridge.py` |
 | SPYRO | 0x8007f3e8 | `tools/run/deaths.py` |
+| SPYRO | 0x8007f3e8 | `tools/run/swamp.py` |
+| HEALTH | 0x8007f54c | `tools/run/swamp.py` |
+| HEALTH | 0x8007f54c | `tools/run/walk40.py` |
 | SUB | 0x8007f708 | `tools/run/spyro.py` |
 
 ## Addresses of the game, where they are used
@@ -199,6 +209,10 @@ A line `{1: a, 2: b}[DISC]` gives the address in each edition of the table above
   - 17: """The level's objects: (number, class, x, y, z). The list starts at the pointer at 0x8007C0FC, 0x58 bytes each, 0xFF ends it."""
   - 18: base = u32(0x8007C0FC); out = []
   - 88: NEXT = 0x8007C188 # the level number that the loading copies to LEVEL (0x8001921c)
+- `tools/run/swamp.py`
+  - 14: SPYRO, LIVES, HEALTH = 0x8007F3E8, 0x8007C100, 0x8007F54C
+- `tools/run/walk40.py`
+  - 12: STATE, LEVEL, LIVES, HEALTH, POS = 0x8007C0A4, 0x8007C23C, 0x8007C100, 0x8007F54C, 0x8007D450
 - `tools/run/writers.py`
   - 13: note('arrived'); base = u32(0x8007C0FC)
   - 15: say('object update', hex(u32(0x8007BF84)), 'level function', hex(u32(0x8007C000)))

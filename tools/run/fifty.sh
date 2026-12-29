@@ -11,6 +11,8 @@
 # assault (not by default, after route): Stone Hill's nearest objects flamed and charged, with and without the mod.
 # deaths (not by default, after route): lives lost on stepped walks through Beast Makers, with and without the mod.
 # hits (not by default, after route): the same attacks in Stone Hill from the same spots, with and without the mod.
+# walk40 (not by default, after route): the real-time walk of Beast Makers without and with the mod, WALKS="1 2 3" times each.
+# swamp (not by default, after route): Beast Makers' swamp with the same pad from the same states, with and without the mod.
 # anim (not by default): the code that writes an object's animation, on build-measure/ (built when the steps ask for it).
 # Each leaves logs/fifty/<step>.log and its pictures; a step that fails does not stop the others. Exit 0 = every step passed.
 cd "$(dirname "$0")/../.." || exit 1
@@ -62,6 +64,7 @@ done
 [[ $STEPS == *" bridge "* ]] && { from_route; PSX_X_DEBUG_PAUSE=1 run bridge bridge.py; }
 [[ $STEPS == *" assault "* ]] && { from_route; PSX_X_DEBUG_PAUSE=1 run assault assault.py; }
 [[ $STEPS == *" deaths "* ]] && { from_route; PSX_X_DEBUG_PAUSE=1 run deaths deaths.py; }
+[[ $STEPS == *" swamp "* ]] && { from_route; PSX_X_DEBUG_PAUSE=1 run swamp swamp.py; }
 [[ $STEPS == *" hits "* ]] && { from_route; PSX_X_DEBUG_PAUSE=1 run hits hits.py; }
 [[ $STEPS == *" enemies "* ]] && for l in 11 40; do from_route; PSX_X_DEBUG_PAUSE=1 run enemies-$l enemies.py $l; done
 if [[ $STEPS == *" writers "* ]]; then
@@ -70,6 +73,15 @@ if [[ $STEPS == *" writers "* ]]; then
   echo "== writers (exit $rc)"; grep -E 'class|object|write func|done$|FAILED' $OUT/writers.log | cut -c1-220; [ $rc = 0 ] || FAIL=1
 fi
 [[ $STEPS == *" world40 "* ]] && { from_route; PLAYER_VIDEO=1 run world40 world.py new 40; }
+if [[ $STEPS == *" walk40 "* ]]; then
+  for i in ${WALKS:-1 2 3}; do for p in 25 50; do
+    d=$OUT/walk40-$p-$i; mkdir -p $d; from_route; free_port
+    SMOOTH=1 PLAYER_VIDEO=1 tools/run/run.sh build-release tools/run/walk40.py $p > $d/walk.log 2>&1; rc=$?
+    cp -R logs/shots $d/shots; cp logs/game.log $d/game.log
+    echo "== walk40-$p-$i (exit $rc, VSync timeouts $(grep -c 'VSync: timeout' $d/game.log))"
+    grep -E '^option|^LOSS|^SUMMARY|arrived|at-dragon|no fairy|FAILED|OK$|OK,' $d/walk.log | cut -c1-220
+  done; done
+fi
 [[ $STEPS == *" languages "* ]] && for n in 1 2 3 4; do run lang-$n languages.py $n; done
 echo "vsync timeouts: $(grep -l 'VSync: timeout' $OUT/*-game.log | wc -l | tr -d ' ') runs"
 exit $FAIL
