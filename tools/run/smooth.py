@@ -38,9 +38,21 @@ def play(mode):
     say(f'mode {mode}: {len(moved)} objects moved, together {sum(moved.values()):.0f}')
     return walk[-1][0], max(up), air, moved
 
+def stride(mode):
+    """UP held from a standstill: how far Spyro goes in each 10 VBlanks."""
+    call('mod_cmd', name='spyro_smooth', args=mode)
+    for _ in range(2): state('load', 5); frames(60)
+    at, steps = pos(), []
+    put(1, 'UP')
+    for _ in range(7):
+        frames(10); now = pos(); steps.append(round(math.dist(at[:2], now[:2]))); at = now
+    put(1)
+    say(f'mode {mode}: walk, distance in each 10 VBlanks', steps, 'in all', sum(steps))
+
 new_game(); level()
 playing()
 state('save', 5); frames(20)
+stride('0'); stride('1')
 a, b = play('0'), play('1')
 say('walk off/on', a[0], b[0], '| jump', a[1:3], b[1:3])
 both = sorted(set(a[3]) | set(b[3]), key=lambda k: -abs(a[3].get(k, 0) - b[3].get(k, 0)))[:8]
