@@ -11,6 +11,8 @@
  * What advances by a fixed amount per update or picture, whatever its length, advances on every other 1-VBlank one, or by half as
  * much: the update counter 0x8007BFF8 (blinks, short waits), the two phases of 0x8005623c (+2 each picture) and the gem counts
  * on screen (0x80059ff4: rolling figures, sliding, time shown, pulse).
+ * While gliding (0x8004a76c's states) the game does not add gravity up: it sets the fall speed to the measured one plus gravity, once
+ * per update. A 1-VBlank update adds half of what a 2-VBlank one does.
  * Which one is "every other" comes from a count of the main loop's turns: the game's VBlank count restarts at each turn.
  * Not covered: what a level's own code does once per update (some sparkles and other effects may appear twice as often).
  *
@@ -48,6 +50,8 @@ constexpr Step kHud[] = {
     {0x8005A458u, 0xA022E93Eu, 2, -1},  /* the other count: sliding in, */
     {0x8005A488u, 0x24420001u, 2, -1},  /* time shown, */
     {0x8005A4ECu, 0xA022E93Eu, 2, 1}};  /* sliding out */
+constexpr uint32_t kGlideFalls[] = {0x8004BD4Cu, 0x8004BFB0u}; /* $v0 = measured fall speed, $v1 = gravity, not yet added */
+constexpr uint32_t kAdduFall = 0x00431021u;                     /* addu $v0,$v0,$v1 */
 constexpr uint32_t kRollStore = 0x8005A2B8u, kSwRoll = 0xAE020000u;   /* $v0 = the figure shown + 1 or 8, $a0 = the figure shown */
 constexpr uint32_t kPulseStore = 0x8005A3DCu, kSbPulse = 0xA0620000u; /* $v0 = the pulse's phase + 8 */
 
@@ -94,6 +98,15 @@ void phases(CPUState* cpu, uint32_t) {
     cpu->gpr[3] = (cpu->gpr[3] - 1u) & 0xFFFu;
 }
 
+/* A 2-VBlank update keeps the speed in steps of 32, so gravity takes g rounded down to 32 from it; a 1-VBlank update keeps it in
+ * steps of 64. Half of that rounded figure, given as two whole steps of 64 in turn when it is not one, falls as fast as the game. */
+void glide_fall(CPUState* cpu, uint32_t) {
+    if (!short_update()) return;
+    int32_t half = (static_cast<int32_t>(cpu->gpr[3]) & ~31) / 2;
+    if (half & 63) half += (loops & 1u) ? 32 : -32;
+    cpu->gpr[3] = static_cast<uint32_t>(half);
+}
+
 void hud_step(CPUState* cpu, uint32_t address) {
     if (!held()) return;
     for (const Step& h : kHud)
@@ -122,6 +135,7 @@ bool register_all() {
     for (const Step& h : kHud) ok = psx_mod_register_instruction_plugin(kId, h.at, h.word, hud_step) && ok;
     ok = psx_mod_register_instruction_plugin(kId, kRollStore, kSwRoll, hud_roll) && ok;
     ok = psx_mod_register_instruction_plugin(kId, kPulseStore, kSbPulse, hud_pulse) && ok;
+    for (uint32_t at : kGlideFalls) ok = psx_mod_register_instruction_plugin(kId, at, kAdduFall, glide_fall) && ok;
     for (uint32_t at : kFlipWaits) ok = psx_mod_register_instruction_plugin(kId, at, kSlti2, flip_wait) && ok;
     return psx_mod_register_command("spyro_smooth", command) && ok;
 }

@@ -11,6 +11,7 @@ WIDE, WSIZE = 0x80060000, 0xA0000                   # read every 8 VBlanks, in c
 # (keys, VBlanks): 30 of running on the ground, then the jump; "glide" presses the button again near the top of the jump.
 MOVES = {'jump': [('UP', 30), ('UP+CROSS', 10), ('UP', 100)], 'glide': [('UP', 30), ('UP+CROSS', 10), ('UP', 12), ('UP+CROSS', 8), ('UP', 120)]}
 RUN_UP = 30
+VS_GLIDE = (56, 66)                                 # after the glide's press and its first frames, before the wall
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'logs', 'glide')
 
 def record():
@@ -54,7 +55,7 @@ def analyse():
         if not 300 < max(zs) - t[RUN_UP - 1][2] < 4000 or min(zs) < g[2] - 3000: continue
         moving = sum(1 for p, q in zip(air, air[1:]) if p[:2] != q[:2])
         off = round(math.dist(t[RUN_UP - 1], g))                # Spyro is where the ground point is; the camera is behind
-        found.append((moving >= 40, -off, BASE + 4 * k, moving, off))
+        found.append((moving >= 20, -off, BASE + 4 * k, moving, off))     # 25 pictures a second move it every other VBlank
     found.sort(reverse=True)
     print('candidates (address, VBlanks of the first 60 in the air where x or y changed, distance from the ground point):',
           [(hex(f[2]), f[3], f[4]) for f in found[:8]])
@@ -73,6 +74,16 @@ def analyse():
                   f'distance from take-off there {far[land]}, run-up {round(math.dist(t[0][:2], t[RUN_UP - 1][:2]))}')
             print(f'mode {mode}: {name}: height every 6', high[::6])
             print(f'mode {mode}: {name}: distance every 6', far[::6])
+
+    # The verdict: the fall while gliding, before the wall the scene ends on (second press at VBlank 52).
+    fell = {}
+    for mode in ('0', '1'):
+        words, _ = load('glide', mode)
+        z = [words[v * n + k + 2] for v in range(VS_GLIDE[0], VS_GLIDE[1] + 1, 2)]
+        fell[mode] = z[0] - z[-1]
+        print(f'mode {mode}: fall while gliding, height every 2 VBlanks from {VS_GLIDE[0]}', [h - z[0] for h in z])
+    print(f'mode 0/1: fall while gliding, VBlanks {VS_GLIDE[0]} to {VS_GLIDE[1]}: {fell["0"]} and {fell["1"]}')
+    if not 0.75 * fell['0'] <= fell['1'] <= 1.25 * fell['0']: sys.exit('FAILED: the glide does not fall as fast with the option')
 
 if __name__ == '__main__':
     if '--read' not in sys.argv: record()
