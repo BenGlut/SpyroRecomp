@@ -8,8 +8,10 @@ import array, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 BASE, SIZE = 0x8007C000, 0x10000                   # the window read at every VBlank
 WIDE, WSIZE = 0x80060000, 0xA0000                   # read every 8 VBlanks, in case the position is outside the window
-# (keys, VBlanks): 30 of running on the ground, then the jump; "glide" presses the button again near the top of the jump.
-MOVES = {'jump': [('UP', 30), ('UP+CROSS', 10), ('UP', 100)], 'glide': [('UP', 30), ('UP+CROSS', 10), ('UP', 12), ('UP+CROSS', 8), ('UP', 120)]}
+# (keys, VBlanks): 30 of running on the ground, then the jump; "glide" presses the button again near the top of the jump, "early"
+# while Spyro still rises.
+MOVES = {'jump': [('UP', 30), ('UP+CROSS', 10), ('UP', 100)], 'glide': [('UP', 30), ('UP+CROSS', 10), ('UP', 12), ('UP+CROSS', 8), ('UP', 120)],
+         'early': [('UP', 30), ('UP+CROSS', 8), ('UP', 2), ('UP+CROSS', 8), ('UP', 120)]}
 RUN_UP = 30
 VS_GLIDE = (56, 66)                                 # after the glide's press and its first frames, before the wall
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'logs', 'glide')
@@ -83,6 +85,13 @@ def analyse():
         fell[mode] = z[0] - z[-1]
         print(f'mode {mode}: fall while gliding, height every 2 VBlanks from {VS_GLIDE[0]}', [h - z[0] for h in z])
     print(f'mode 0/1: fall while gliding, VBlanks {VS_GLIDE[0]} to {VS_GLIDE[1]}: {fell["0"]} and {fell["1"]}')
+    top = {}
+    for mode in ('0', '1'):
+        words, _ = load('early', mode)
+        z = [words[v * n + k + 2] for v in range(RUN_UP - 1, len(words) // n)]
+        top[mode] = max(z) - z[0]
+    print(f'mode 0/1: highest point when the glide is pressed while rising: {top["0"]} and {top["1"]}')
+    if not 0.85 * top['0'] <= top['1'] <= 1.15 * top['0']: sys.exit('FAILED: the early glide does not rise as high with the option')
     if not 0.75 * fell['0'] <= fell['1'] <= 1.25 * fell['0']: sys.exit('FAILED: the glide does not fall as fast with the option')
 
 if __name__ == '__main__':

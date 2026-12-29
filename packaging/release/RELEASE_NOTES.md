@@ -14,8 +14,9 @@ in place of the console's 25, at the game's own speed. Menus, pause, dragons, th
 **No person has played it yet.**
 
 **What test scripts did with the option on**, on a Mac mini (M4), from a build of this source: in the Artisans world, 220 new pictures in
-220 console refreshes (111 without the option), Spyro walking and jumping as without it; a new game with a dragon freed and a save; a walk in
-the Beast Makers world; the title and pause screens in French, German, Spanish and Italian.
+220 console refreshes (111 without the option), Spyro walking and jumping as without it; a jump and a glide compared with and without it;
+a new game with a dragon freed and a save; in Peace Keepers a dragon freed and saved; a walk in Beast Makers; the title and pause screens in
+French, German, Spanish and Italian.
 
 **Known:** with 50 pictures on, some effects that belong to one level (sparkles, for example) may appear twice as often. With "DualPass HD",
 water, some see-through textures and some menu pictures stay as on the disc.

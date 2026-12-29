@@ -54,11 +54,26 @@ def stride(mode, name):
     put(1)
     say(f'mode {mode}: {name}, distance in each 10 VBlanks', steps, 'in all', sum(steps), '| height', high)
 
+def turn(mode, run):
+    """The pad goes left, from a standstill or while running: where Spyro is every 4 VBlanks, seen from where the pad turned."""
+    call('mod_cmd', name='spyro_smooth', args=mode)
+    for _ in range(2): state('load', 5); frames(60)
+    if run: put(1, 'UP'); frames(run)
+    at, path = pos(), []
+    put(1, 'LEFT')
+    for n in range(1, 41):
+        frames(1)
+        if n % 4 == 0: now = pos(); path.append((now[0] - at[0], now[1] - at[1]))
+    put(1)
+    say(f'mode {mode}: left after {run} VBlanks of running, (x, y) every 4 VBlanks', path)
+
 new_game(); level()
 playing()
 state('save', 5); frames(20)
 for name in MOVES:
     stride('0', name); stride('1', name)
+for run in (0, 20):
+    turn('0', run); turn('1', run)
 a, b = play('0'), play('1')
 say('walk off/on', a[0], b[0], '| jump', a[1:3], b[1:3])
 both = sorted(set(a[3]) | set(b[3]), key=lambda k: -abs(a[3].get(k, 0) - b[3].get(k, 0)))[:8]

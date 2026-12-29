@@ -12,7 +12,10 @@
  * much: the update counter 0x8007BFF8 (blinks, short waits), the two phases of 0x8005623c (+2 each picture) and the gem counts
  * on screen (0x80059ff4: rolling figures, sliding, time shown, pulse).
  * While gliding (0x8004a76c's states) the game does not add gravity up: it sets the fall speed to the measured one plus gravity, once
- * per update. A 1-VBlank update adds half of what a 2-VBlank one does.
+ * per update. A 1-VBlank update adds half of what a 2-VBlank one does. The glide's first update starts from the speed measured over
+ * the last 2 VBlanks, as it does at 25 pictures: the last VBlank alone is already faster, and that difference would stay all the fall.
+ * Only for a fall, and only when the two speeds are close: pressed while rising, the game has just set the speed to 0 (0x80044ABC),
+ * and after a save state is loaded the speed kept from before is another one.
  * Which one is "every other" comes from a count of the main loop's turns: the game's VBlank count restarts at each turn.
  * Not covered: what a level's own code does once per update (some sparkles and other effects may appear twice as often).
  *
@@ -52,12 +55,17 @@ constexpr Step kHud[] = {
     {0x8005A4ECu, 0xA022E93Eu, 2, 1}};  /* sliding out */
 constexpr uint32_t kGlideFalls[] = {0x8004BD4Cu, 0x8004BFB0u}; /* $v0 = measured fall speed, $v1 = gravity, not yet added */
 constexpr uint32_t kAdduFall = 0x00431021u;                     /* addu $v0,$v0,$v1 */
+constexpr uint32_t kRise = 0x8007F4FCu;                         /* Spyro's vertical speed, measured on the last movement */
+constexpr int32_t kRiseStep = 384;                              /* more than one VBlank of a jump changes it by */
 constexpr uint32_t kRollStore = 0x8005A2B8u, kSwRoll = 0xAE020000u;   /* $v0 = the figure shown + 1 or 8, $a0 = the figure shown */
 constexpr uint32_t kPulseStore = 0x8005A3DCu, kSbPulse = 0xA0620000u; /* $v0 = the pulse's phase + 8 */
 
 /* The debug command "spyro_smooth 0|1" compares both in one run of a test. */
 std::atomic<int> paused_by_test{0};
 uint32_t loops; /* main loop turns, counted by delta_floor (game thread only) */
+int32_t rise_last, rise_before; /* kRise at the start of this turn and of the one before */
+uint32_t glide_loop;            /* the last turn that added gravity to a glide */
+bool glide_big;                 /* the next odd step of a glide is the larger one */
 
 bool short_update() { return psx_mod_read_word(kDelta) == 1u; }
 bool held() { return short_update() && !(loops & 1u); }
@@ -68,6 +76,8 @@ bool fast() { return !paused_by_test.load(std::memory_order_relaxed) && psx_mod_
 void delta_floor(CPUState* cpu, uint32_t) {
     const bool f = fast();
     ++loops;
+    rise_before = rise_last;
+    rise_last = static_cast<int32_t>(psx_mod_read_word(kRise));
     cpu->gpr[17] = f ? 1u : 2u;
     psx_mod_set_guest_cycle_scale_gate(f ? 1 : 0);
 }
@@ -101,9 +111,20 @@ void phases(CPUState* cpu, uint32_t) {
 /* A 2-VBlank update keeps the speed in steps of 32, so gravity takes g rounded down to 32 from it; a 1-VBlank update keeps it in
  * steps of 64. Half of that rounded figure, given as two whole steps of 64 in turn when it is not one, falls as fast as the game. */
 void glide_fall(CPUState* cpu, uint32_t) {
+    const bool first = loops - glide_loop > 1u;
+    glide_loop = loops;
     if (!short_update()) return;
+    if (first) {
+        const int32_t now = static_cast<int32_t>(cpu->gpr[2]);
+        if (now < 0 && rise_before - now <= kRiseStep && now - rise_before <= kRiseStep)
+            cpu->gpr[2] = static_cast<uint32_t>((now + rise_before) / 2);
+        glide_big = false;
+    }
     int32_t half = (static_cast<int32_t>(cpu->gpr[3]) & ~31) / 2;
-    if (half & 63) half += (loops & 1u) ? 32 : -32;
+    if (half & 63) {
+        half += glide_big ? -32 : 32;
+        glide_big = !glide_big;
+    }
     cpu->gpr[3] = static_cast<uint32_t>(half);
 }
 
