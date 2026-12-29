@@ -2,6 +2,7 @@
 # fifty.sh [steps]: the checks of "50 pictures a second" on build-release/ (built first when its sources changed). Heavy.
 # Steps, all by default: compare (with and without the mod, one state) route (a new game saved) world (Peace Keepers) languages (the four others).
 # world25 (not by default): the world step without the mod, to tell the mod's faults from the script's own falls.
+# glide (not by default): the jump's and the glide's height, length and time, with and without the mod.
 # anim (not by default): the code that writes an object's animation, on build-measure/ (built when the steps ask for it).
 # Each leaves logs/fifty/<step>.log and its pictures; a step that fails does not stop the others. Exit 0 = every step passed.
 cd "$(dirname "$0")/../.." || exit 1
@@ -27,7 +28,7 @@ run() {                                   # run <name> <script> [arguments]
   for i in $(seq 60); do lsof -nP -iTCP:4377 -sTCP:LISTEN >/dev/null 2>&1 || break; [ $i = 1 ] && lsof -nP -iTCP:4377 -sTCP:LISTEN; sleep 5; done
   SMOOTH=1 tools/run/run.sh build-release tools/run/"$@" > $OUT/$name.log 2>&1; local rc=$?
   cp -R logs/shots $OUT/shots-$name 2>/dev/null; cp logs/game.log $OUT/$name-game.log
-  echo "== $name (exit $rc)"; grep -E 'mode |walk off|objects|class of|faster with|slower with|VBlanks a second|unknown|OK$|done$|FAILED|timeout' $OUT/$name.log | grep -v '^savestate' | cut -c1-220
+  echo "== $name (exit $rc)"; grep -E 'mode |live position|words that|walk off|objects|class of|faster with|slower with|VBlanks a second|unknown|OK$|done$|FAILED|timeout' $OUT/$name.log | grep -v '^savestate' | cut -c1-220
   [ $rc = 0 ] || FAIL=1
 }
 STEPS=" ${*:-compare route world languages} "
@@ -37,6 +38,7 @@ if [[ $STEPS == *" anim "* ]]; then
   rm -f saves-test/card1.mcd
 fi
 [[ $STEPS == *" compare "* ]] && { PSX_X_DEBUG_PAUSE=1 run compare smooth.py; rm -f saves-test/card1.mcd; }
+[[ $STEPS == *" glide "* ]] && { PSX_X_DEBUG_PAUSE=1 run glide glide.py; rm -f saves-test/card1.mcd; }
 [[ $STEPS == *" route "* ]] && run route route.py new
 [[ $STEPS == *" world "* ]] && PLAYER_VIDEO=1 run world world.py new 20
 if [[ $STEPS == *" world25 "* ]]; then
