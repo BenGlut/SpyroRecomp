@@ -91,11 +91,11 @@
 | <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **Memory card** | The fairy saved the game, and it was loaded again after a restart |
 | <img src="docs/readme/i-region.svg" width="24" height="24" alt=""> | **Languages** | English was played. In French, German, Spanish and Italian the title, the memory card screens and the pause menu were looked at |
 | <img src="docs/readme/i-disc.svg" width="24" height="24" alt=""> | **BIOS** | None to find: the free OpenBIOS is built in |
+| <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **50 pictures a second** | New in 0.4.0, off until you turn it on (Mods page): in levels, twice the pictures of the console at the same game speed. Measured by script on a Mac mini (M4); no person has played with it |
 | <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **HD textures** | New in 0.2.0, off until you turn them on: [made on your computer from your own disc](#hd-textures) |
 
 This is an **early version**. A script played it on macOS (Apple Silicon); **no person has played it yet**, and a real controller
-is not tested. Windows and Linux are not tested. The Crash Bandicoot: Warped demo on the same disc is not in this port. No widescreen
-and no higher frame rate yet. [ROADMAP.md](ROADMAP.md) lists every check and what comes next. Tell us how far you get:
+is not tested. Windows and Linux are not tested. The Crash Bandicoot: Warped demo on the same disc is not in this port. No widescreen yet. [ROADMAP.md](ROADMAP.md) lists every check and what comes next. Tell us how far you get:
 [open an issue](https://github.com/BenGlut/SpyroRecomp/issues) with your system and the place in the game.
 
 ## Play in four steps

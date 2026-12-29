@@ -2,6 +2,22 @@
 
 Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the player, PATCH for corrections only.
 
+## 0.4.0 - 2026-12-29
+
+### Added
+
+- **50 pictures a second**: while a level is played, a new picture 50 times a second in place of 25, at the game's own speed. Off by
+  default, on the Mods page of the launcher. Menus, pause, dragons, the fairy and film scenes keep 25.
+
+### Known issues
+
+- With 50 pictures on, some effects that belong to one level (sparkles, for example) may appear twice as often.
+- No person has played with it: test scripts only.
+
+### Changed
+
+- The engine is up to date.
+
 ## 0.3.0 - 2026-12-28
 
 ### Fixed

@@ -27,5 +27,6 @@
 
 ## Later
 
-- 50 or 60 new pictures a second, then widescreen: each off until played.
+- 50 pictures a second (0.4.0, off by default) played by a person; the effects of single levels that still appear twice as often with it.
+- Widescreen, off until played.
 - HD for what the pack leaves as on the disc: water, see-through textures, some menu pictures.
