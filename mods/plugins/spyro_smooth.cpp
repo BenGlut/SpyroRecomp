@@ -8,8 +8,11 @@
  * Menus, pause, dragons, fairy and film scenes keep the game's own 2.
  * Objects' animations advance by one step of 2 VBlanks each update (0x8005792c, with a second pass only when the count is 3 or 4):
  * on a 1-VBlank update the step is halved, the odd unit on every other one.
- * Two counters advance by a fixed amount per update or picture, whatever its length: the update counter 0x8007BFF8 (blinks, short
- * waits) and the two phases of 0x8005623c (+2 each picture). On a 1-VBlank one they advance by half as much.
+ * What advances by a fixed amount per update or picture, whatever its length, advances on every other 1-VBlank one, or by half as
+ * much: the update counter 0x8007BFF8 (blinks, short waits), the two phases of 0x8005623c (+2 each picture) and the gem counts
+ * on screen (0x80059ff4: rolling figures, sliding, time shown, pulse).
+ * Which one is "every other" comes from a count of the main loop's turns: the game's VBlank count restarts at each turn.
+ * Not covered: what a level's own code does once per update (some sparkles and other effects may appear twice as often).
  *
  * The hooks run before one instruction each (game.toml, mod_instruction_sites); no instruction is changed. */
 #include <atomic>
@@ -27,22 +30,40 @@ constexpr uint32_t kState = 0x8007C0A4u;  /* 0 = a level is played */
 constexpr uint32_t kSlti2 = 0x28420002u;  /* slti $v0,$v0,2 */
 constexpr uint32_t kDeltaFloor = 0x80015E0Cu;
 constexpr uint32_t kDelta = 0x8007BF94u;   /* VBlanks this update moves by */
-constexpr uint32_t kVBlanks = 0x8007C02Cu; /* VBlanks counted */
 constexpr uint32_t kAnimStep = 0x80057970u, kSrlv = 0x01C52806u; /* srlv $a1,$a1,$t6 */
 constexpr uint32_t kCountStore = 0x80038CB4u, kLuiAt = 0x3C018008u; /* $v0 = update counter + 1, not yet stored */
 constexpr uint32_t kPhaseStore = 0x8005628Cu, kSwPhase = 0xAC22C128u; /* $v0, $v1 = the two phases + 2, not yet stored */
 constexpr uint32_t kFlipWaits[] = {
     0x8001E22Cu, 0x8001E260u, 0x80020F14u, 0x80020F48u, 0x800212E4u, 0x80021318u, 0x80021FC4u, 0x80021FF8u, 0x80023010u, 0x80023044u,
-    0x80023548u, 0x8002357Cu, 0x80023B0Cu, 0x80023B40u, 0x80023D00u, 0x80023D34u, 0x800240FCu, 0x80024130u, 0x8005A1E8u};
+    0x80023548u, 0x8002357Cu, 0x80023B0Cu, 0x80023B40u, 0x80023D00u, 0x80023D34u, 0x800240FCu, 0x80024130u};
+
+/* The gem counts on screen: one step per update. Before each of these, on a held update, the step is taken back. */
+struct Step { uint32_t at, word; int reg, back; };
+constexpr Step kHud[] = {
+    {0x8005A140u, 0xA022E93Du, 2, -1},  /* sliding in, +1 */
+    {0x8005A1A4u, 0x24420001u, 2, -1},  /* time shown, +1 */
+    {0x8005A210u, 0xA022E93Du, 2, 32},  /* turning figure, -32 */
+    {0x8005A230u, 0xA0620000u, 2, 16},  /* turning figure, -16 */
+    {0x8005A370u, 0xA022E93Du, 2, 1},   /* sliding out, -1 */
+    {0x8005A458u, 0xA022E93Eu, 2, -1},  /* the other count: sliding in, */
+    {0x8005A488u, 0x24420001u, 2, -1},  /* time shown, */
+    {0x8005A4ECu, 0xA022E93Eu, 2, 1}};  /* sliding out */
+constexpr uint32_t kRollStore = 0x8005A2B8u, kSwRoll = 0xAE020000u;   /* $v0 = the figure shown + 1 or 8, $a0 = the figure shown */
+constexpr uint32_t kPulseStore = 0x8005A3DCu, kSbPulse = 0xA0620000u; /* $v0 = the pulse's phase + 8 */
 
 /* The debug command "spyro_smooth 0|1" compares both in one run of a test. */
 std::atomic<int> paused_by_test{0};
+uint32_t loops; /* main loop turns, counted by delta_floor (game thread only) */
+
+bool short_update() { return psx_mod_read_word(kDelta) == 1u; }
+bool held() { return short_update() && !(loops & 1u); }
 
 bool fast() { return !paused_by_test.load(std::memory_order_relaxed) && psx_mod_read_word(kState) == 0; }
 
 /* The value taken when the count is under 2 is $s1, which main sets once before its loop. */
 void delta_floor(CPUState* cpu, uint32_t) {
     const bool f = fast();
+    ++loops;
     cpu->gpr[17] = f ? 1u : 2u;
     psx_mod_set_guest_cycle_scale_gate(f ? 1 : 0);
 }
@@ -60,18 +81,31 @@ void flip_wait(CPUState* cpu, uint32_t) {
 
 /* $a1 = the object's animation step, $t6 = the shift the caller asks for (0 in the pass every update makes). */
 void anim_step(CPUState* cpu, uint32_t) {
-    if (cpu->gpr[14] == 0u && psx_mod_read_word(kDelta) == 1u)
-        cpu->gpr[5] = (cpu->gpr[5] + (psx_mod_read_word(kVBlanks) & 1u)) >> 1;
+    if (cpu->gpr[14] == 0u && short_update()) cpu->gpr[5] = (cpu->gpr[5] + (loops & 1u)) >> 1;
 }
 
 void update_count(CPUState* cpu, uint32_t) {
-    if (psx_mod_read_word(kDelta) == 1u && !(psx_mod_read_word(kVBlanks) & 1u)) cpu->gpr[2] -= 1u;
+    if (held()) cpu->gpr[2] -= 1u;
 }
 
 void phases(CPUState* cpu, uint32_t) {
-    if (psx_mod_read_word(kDelta) != 1u) return;
+    if (!short_update()) return;
     cpu->gpr[2] = (cpu->gpr[2] - 1u) & 0xFFFu;
     cpu->gpr[3] = (cpu->gpr[3] - 1u) & 0xFFFu;
+}
+
+void hud_step(CPUState* cpu, uint32_t address) {
+    if (!held()) return;
+    for (const Step& h : kHud)
+        if ((h.at & 0x1FFFFFFFu) == (address & 0x1FFFFFFFu)) cpu->gpr[h.reg] += static_cast<uint32_t>(h.back);
+}
+
+void hud_roll(CPUState* cpu, uint32_t) {
+    if (held()) cpu->gpr[2] = cpu->gpr[4];
+}
+
+void hud_pulse(CPUState* cpu, uint32_t) {
+    if (short_update()) cpu->gpr[2] -= 4u;
 }
 
 int command(const char* args, char* reply, int cap) {
@@ -85,6 +119,9 @@ bool register_all() {
     ok = psx_mod_register_instruction_plugin(kId, kAnimStep, kSrlv, anim_step) && ok;
     ok = psx_mod_register_instruction_plugin(kId, kCountStore, kLuiAt, update_count) && ok;
     ok = psx_mod_register_instruction_plugin(kId, kPhaseStore, kSwPhase, phases) && ok;
+    for (const Step& h : kHud) ok = psx_mod_register_instruction_plugin(kId, h.at, h.word, hud_step) && ok;
+    ok = psx_mod_register_instruction_plugin(kId, kRollStore, kSwRoll, hud_roll) && ok;
+    ok = psx_mod_register_instruction_plugin(kId, kPulseStore, kSbPulse, hud_pulse) && ok;
     for (uint32_t at : kFlipWaits) ok = psx_mod_register_instruction_plugin(kId, at, kSlti2, flip_wait) && ok;
     return psx_mod_register_command("spyro_smooth", command) && ok;
 }
