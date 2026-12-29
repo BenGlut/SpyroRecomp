@@ -1,4 +1,4 @@
-psxrecomp=3d98cfdd (3d98cfddbc7e364416d9cc86eeaaddeb9094edfa) BenGlut/psxrecomp spyro-0.3.0 = kit-common-next cd28d4b4 + 1 commit (the uploads of an HD pack with one picture a texture are kept beside a save state: the repair of crash3-0.4.0, same change). cd28d4b4 over the pin before (a10dd7b4): the other pressing of a disc, faster HD bookkeeping and dispatch, GetlocP on a stopped drive.
+psxrecomp=8271f1c4 (8271f1c4581b491b586aacd590450ef7757744f1) BenGlut/psxrecomp kit-common-next-6 = the engine shared with the other games; it holds the HD upload repair of the 0.3.0 pin (3d98cfdd) as its own commit, and 25 others since
 recomp-ui=c40e9d5 (c40e9d59d172b690ccc05fec3c3f59acc91ba279) BenGlut/recomp-ui micro-machines-v3-kit = upstream 298a4c5 + 1 commit
 recomp-net=c28e239 (c28e2391e2f2cb639c08b2ff24bb030248b8cd4f)
 retcomm-rbengine=28a2a47 (28a2a472986a7d692d0378a22e756b0936413507)

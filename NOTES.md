@@ -137,6 +137,18 @@ Kit built from 918f116 on our own Mac (engine 3d98cfdd: cd28d4b4 and the repair 
   stop. Sound read by the Mac mini's own speakers at volume 0: 1,801 s in 1,801 s. Memory 1,311 MB at most, 37 % of a core. HD share of the
   textured draws: 95.0, 95.6 and 96.2 %. Then Game Over in Alpine Ridge, left with START.
 
+## 50 pictures a second: held back from 0.4.0 (2026-12-29)
+
+Kept on a work branch (`smooth-50`), not in this version. All by script, on a Mac mini (M4); no person has played it.
+
+- **The walk through Beast Makers, in real time** (`world.py`), the same program, only the option's switch differing, three runs each:
+  "Game over" 0 of 3 at 25 pictures, 2 of 3 at 50. Lives lost after the arrival: 1, 0, 1 at 25; 4, 3, 4 at 50. Every run also loses one life
+  right after the arrival, before the option is switched on. Lives are lost in the swamp, the low green ground.
+- **The swamp itself is the same:** from the same save states, with the same pad, both modes lose 12 health points and 4 lives in four
+  starts, for each of three ways to play. Stepped walks of the same script (six each) lost 2 lives at 25 and none at 50.
+- **Not known:** why the walking script goes into the swamp so much more often at 50 pictures in real time. The option waits until this is
+  explained.
+
 ## Textures (read on the disc and in video memory, 2026-12-26)
 
 - **A level carries its video memory.** In `WAD.WAD`, each of the 35 level data members (22, 24, ... 90) is split into parts; part 0 begins with

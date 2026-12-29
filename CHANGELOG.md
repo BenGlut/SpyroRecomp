@@ -2,6 +2,12 @@
 
 Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the player, PATCH for corrections only.
 
+## 0.4.0 - 2026-12-29
+
+### Changed
+
+- The engine is up to date. Nothing else changes for the player.
+
 ## 0.3.0 - 2026-12-28
 
 ### Fixed
