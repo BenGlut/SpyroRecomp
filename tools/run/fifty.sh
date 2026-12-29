@@ -28,7 +28,7 @@ run() {                                   # run <name> <script> [arguments]
   for i in $(seq 60); do lsof -nP -iTCP:4377 -sTCP:LISTEN >/dev/null 2>&1 || break; [ $i = 1 ] && lsof -nP -iTCP:4377 -sTCP:LISTEN; sleep 5; done
   SMOOTH=1 tools/run/run.sh build-release tools/run/"$@" > $OUT/$name.log 2>&1; local rc=$?
   cp -R logs/shots $OUT/shots-$name 2>/dev/null; cp logs/game.log $OUT/$name-game.log
-  echo "== $name (exit $rc)"; grep -E 'mode |live position|words that|walk off|objects|class of|faster with|slower with|VBlanks a second|unknown|OK$|done$|FAILED|timeout' $OUT/$name.log | grep -v '^savestate' | cut -c1-220
+  echo "== $name (exit $rc)"; grep -E 'mode |candidates|recorded|walk off|objects|class of|faster with|slower with|VBlanks a second|unknown|OK$|done$|FAILED|timeout' $OUT/$name.log | grep -v '^savestate' | cut -c1-220
   [ $rc = 0 ] || FAIL=1
 }
 STEPS=" ${*:-compare route world languages} "

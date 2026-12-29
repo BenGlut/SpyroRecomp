@@ -1,65 +1,80 @@
 #!/usr/bin/env python3
 """glide.py: the jump and the glide with and without "50 pictures a second", from one save state, one VBlank at a time.
 Start: PSX_X_DEBUG_PAUSE=1 SMOOTH=1 tools/heavy_lock.sh spyro-glide-route tools/run/run.sh build-release tools/run/glide.py
-The position at 0x8007D450 only follows Spyro on the ground, so the live one is looked for first: the three words that stay next to it
-while he walks and still move while he is in the air. Then, for each mode: how long he is up, how high, and how far."""
-import math, os, sys
+The position at 0x8007D450 only follows Spyro on the ground (in the air it keeps the take-off point with z = 0), so the live one is found
+in what was recorded: every move is played with and without the mod and the game's variables are kept for every VBlank in logs/glide/
+(game memory: it stays on the machine and in this project's ignored folders). analyse() can be run again on those files: glide.py --read."""
+import array, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from spyro import *
+BASE, SIZE = 0x8007C000, 0x10000                   # the window read at every VBlank
+WIDE, WSIZE = 0x80060000, 0xA0000                   # read every 8 VBlanks, in case the position is outside the window
+# (keys, VBlanks): 30 of running on the ground, then the jump; "glide" presses the button again near the top of the jump.
+MOVES = {'jump': [('UP', 30), ('UP+CROSS', 10), ('UP', 100)], 'glide': [('UP', 30), ('UP+CROSS', 10), ('UP', 12), ('UP+CROSS', 8), ('UP', 120)]}
+RUN_UP = 30
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'logs', 'glide')
 
-dbg.STEPPED = True
-LOW, HIGH = 0x80060000, 0x80100000
-# (keys, VBlanks): a run, then the jump; "glide" presses the button again near the top of the jump.
-MOVES = {'jump': [('UP', 20), ('UP+CROSS', 10), ('UP', 100)], 'glide': [('UP', 20), ('UP+CROSS', 10), ('UP', 12), ('UP+CROSS', 8), ('UP', 120)]}
+def record():
+    from spyro import ram, state, new_game, level, playing, frames, put, call, say, pos, dbg
+    dbg.STEPPED = True
+    block = lambda at, size: b''.join(ram(a, 0x4000) for a in range(at, at + size, 0x4000))
+    os.makedirs(OUT, exist_ok=True)
+    new_game(); level(); playing()
+    state('save', 5); frames(20)
+    for name in MOVES:
+        for mode in ('0', '1'):
+            call('mod_cmd', name='spyro_smooth', args=mode)
+            for _ in range(2): state('load', 5); frames(60)      # the first load of a run does not always replay the same
+            v = 0
+            with open(f'{OUT}/{name}-{mode}.bin', 'wb') as f, open(f'{OUT}/{name}-{mode}.pos', 'w') as g, open(f'{OUT}/{name}-{mode}.wide', 'wb') as h:
+                for keys, n in MOVES[name]:
+                    for _ in range(n):
+                        put(1, keys); frames(1); f.write(block(BASE, SIZE)); print(*pos(), file=g)
+                        if v % 8 == 0: h.write(block(WIDE, WSIZE))
+                        v += 1
+            put(1)
+            say(f'recorded {name}, mode {mode}: {v} VBlanks')
 
-def memory(): return b''.join(ram(a, 0x4000) for a in range(LOW, HIGH, 0x4000))
-def start(mode):
-    call('mod_cmd', name='spyro_smooth', args=mode)
-    for _ in range(2): state('load', 5); frames(60)           # the first load of a run does not always replay the same
+def load(name, mode):
+    w = array.array('i'); w.frombytes(open(f'{OUT}/{name}-{mode}.bin', 'rb').read())
+    return w, [tuple(map(int, l.split())) for l in open(f'{OUT}/{name}-{mode}.pos')]
 
-new_game(); level(); playing()
-state('save', 5); frames(20)
+def analyse():
+    n = SIZE // 4
+    words, at = load('jump', '0')
+    rows = len(at)
+    g = at[RUN_UP - 1]                                          # the last place known on the ground
+    found = []
+    for k in range(n - 2):
+        x, y, z = words[(RUN_UP - 1) * n + k: (RUN_UP - 1) * n + k + 3]
+        if abs(x - g[0]) > 3000 or abs(y - g[1]) > 3000 or abs(z - g[2]) > 3000 or BASE + 4 * k == 0x8007D450: continue
+        t = [tuple(words[v * n + k: v * n + k + 3]) for v in range(rows)]
+        if math.dist(t[10][:2], t[RUN_UP - 1][:2]) < 100: continue          # it ran
+        air = t[RUN_UP:RUN_UP + 60]
+        zs = [p[2] for p in air]
+        if not 300 < max(zs) - t[RUN_UP - 1][2] < 4000 or min(zs) < g[2] - 3000: continue
+        moving = sum(1 for p, q in zip(air, air[1:]) if p[:2] != q[:2])
+        off = round(math.dist(t[RUN_UP - 1], g))                # Spyro is where the ground point is; the camera is behind
+        found.append((moving >= 40, -off, BASE + 4 * k, moving, off))
+    found.sort(reverse=True)
+    print('candidates (address, VBlanks of the first 60 in the air where x or y changed, distance from the ground point):',
+          [(hex(f[2]), f[3], f[4]) for f in found[:8]])
+    if not found or not found[0][0]: sys.exit('FAILED: no live position in the window')
+    live = found[0][2]; k = (live - BASE) // 4
+    for name in MOVES:
+        for mode in ('0', '1'):
+            words, at = load(name, mode)
+            t = [tuple(words[v * n + k: v * n + k + 3]) for v in range(len(at))]
+            x0, y0, z0 = t[RUN_UP - 1]
+            high = [p[2] - z0 for p in t]
+            up = [i for i in range(RUN_UP, len(t)) if high[i] > 60]
+            land = up[-1] if up else RUN_UP
+            far = [round(math.dist((x0, y0), p[:2])) for p in t]
+            print(f'mode {mode}: {name} at {hex(live)}: up from VBlank {up[0] if up else None} to {land}, highest {max(high[RUN_UP:])}, '
+                  f'distance from take-off there {far[land]}, run-up {round(math.dist(t[0][:2], t[RUN_UP - 1][:2]))}')
+            print(f'mode {mode}: {name}: height every 6', high[::6])
+            print(f'mode {mode}: {name}: distance every 6', far[::6])
 
-start('0'); found = None; moved = []
-for _ in range(5):
-    put(1, 'UP'); frames(10)
-    x, y, z = pos(); d = memory(); words = struct.unpack(f'<{len(d) // 4}i', d)
-    near = {k for k in (range(len(words) - 2) if found is None else found)
-            if abs(words[k] - x) < 200 and abs(words[k + 1] - y) < 200 and abs(words[k + 2] - z) < 2000}
-    found = near; moved.append((words, (x, y, z)))
-put(1)
-found = [k for k in sorted(found) if LOW + 4 * k != POS and len({(w[k], w[k + 1]) for w, _ in moved}) == len(moved)]
-say('words that follow Spyro on the ground:', [hex(LOW + 4 * k) for k in found][:40])
-if not found: fail('no live position found')
-
-def read(at): return struct.unpack('<3i', ram(at, 12))
-def run(mode, name, ats):
-    """Every VBlank of one move: for each candidate address, its (x, y, z)."""
-    start(mode)
-    first = {a: read(a) for a in ats}; rows = []
-    for keys, n in MOVES[name]:
-        for _ in range(n):
-            put(1, keys); frames(1); rows.append({a: read(a) for a in ats})
-    put(1)
-    return first, rows
-
-# The one to keep: it changes in the most VBlanks of a jump.
-ats = [LOW + 4 * k for k in found][:24]
-first, rows = run('0', 'jump', ats)
-changes = {a: sum(1 for p, q in zip(rows, rows[1:]) if p[a] != q[a]) for a in ats}
-live = max(ats, key=lambda a: (changes[a], -abs(first[a][2] - first[ats[0]][2])))
-say('live position at', hex(live), 'changed in', changes[live], 'of', len(rows), 'VBlanks; at the start', first[live])
-
-for name in MOVES:
-    for mode in ('0', '1'):
-        first, rows = run(mode, name, [live])
-        x0, y0, z0 = first[live]
-        high = [r[live][2] - z0 for r in rows]
-        up = [i for i, h in enumerate(high) if h > 60]
-        land = (up[-1] if up else 0)
-        far = [round(math.dist((x0, y0), r[live][:2])) for r in rows]
-        say(f'mode {mode}: {name}: up from VBlank {up[0] if up else None} to {land}, highest {max(high)}, '
-            f'distance there {far[land]}, at the end {far[-1]}')
-        say(f'mode {mode}: {name}: height every 6', high[::6])
-        say(f'mode {mode}: {name}: distance every 6', far[::6])
-print('GLIDE done')
+if __name__ == '__main__':
+    if '--read' not in sys.argv: record()
+    analyse()
+    print('GLIDE done')
