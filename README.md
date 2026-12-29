@@ -93,8 +93,9 @@
 | <img src="docs/readme/i-disc.svg" width="24" height="24" alt=""> | **BIOS** | None to find: the free OpenBIOS is built in |
 | <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **HD textures** | New in 0.2.0, off until you turn them on: [made on your computer from your own disc](#hd-textures) |
 
-This is an **early version**. A script played it on macOS (Apple Silicon); **no person has played it yet**, and a real controller
-is not tested. Windows and Linux are not tested. The Crash Bandicoot: Warped demo on the same disc is not in this port. No widescreen
+This is an **early version**. A script played it on macOS (Apple Silicon), and the start of the first world on a Windows 11 PC (Core
+i5-6500, Intel HD Graphics 530; speed and sound were not measured there); **no person has played it yet**, and a real controller is not
+tested. Linux is not tested. The Crash Bandicoot: Warped demo on the same disc is not in this port. No widescreen
 and no higher frame rate yet. [ROADMAP.md](ROADMAP.md) lists every check and what comes next. Tell us how far you get:
 [open an issue](https://github.com/BenGlut/SpyroRecomp/issues) with your system and the place in the game.
 
