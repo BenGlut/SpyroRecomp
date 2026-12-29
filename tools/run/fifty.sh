@@ -4,18 +4,22 @@
 # anim (not by default): the code that writes an object's animation, on build-measure/ (built when the steps ask for it).
 # Each leaves logs/fifty/<step>.log and its pictures; a step that fails does not stop the others. Exit 0 = every step passed.
 cd "$(dirname "$0")/../.." || exit 1
-# Built again when what goes into the program changed. File times do not tell: a copy keeps them, so a change made while an older
-# build was running looks older than its program, and the build tool does not compile it again (2026-12-29: three runs tested the
-# version before a fix). So the sources are touched here.
+# Built again when what goes into the program, or this script, changed. File times do not tell: a copy keeps them, so a change made
+# while an older build was running looks older than what that build compiled, and the build tool leaves it (2026-12-29: four runs
+# tested the mod from before a fix). So the mod's compiled files are removed, and the run stops if they are not made again.
 STAMP=build-release/.fifty-built
-now="$(cat game.toml framework_pins.txt mods/plugins/*.cpp mods/preloaded/packages/*/*/manifest.toml | shasum | cut -d' ' -f1)"
+now="$(cat tools/run/fifty.sh tools/run/build.sh game.toml framework_pins.txt mods/plugins/*.cpp mods/preloaded/packages/*/*/manifest.toml | shasum | cut -d' ' -f1)"
 if [ "$(cat $STAMP 2>/dev/null)" != "$now" ]; then
   rm -f $STAMP
-  touch game.toml mods/plugins/*.cpp
+  find build-release/CMakeFiles -path '*/mods/plugins/*.o' -delete 2>/dev/null
   tools/run/generate.sh >/dev/null && tools/run/build.sh | tail -3 || exit 1
+  for f in mods/plugins/*.cpp; do
+    [ -n "$(find build-release/CMakeFiles -name "$(basename "$f").o" 2>/dev/null)" ] || { echo "FAILED: $f was not compiled again"; exit 1; }
+  done
   echo "$now" > $STAMP
 fi
 echo "program built from $(echo "$now" | cut -c1-12)"
+find build-release/CMakeFiles -name 'spyro_smooth.cpp.o' -exec stat -f 'mod compiled %Sm' {} \;
 OUT=logs/fifty; rm -rf $OUT saves-test/card1.mcd; mkdir -p $OUT; FAIL=0
 run() {                                   # run <name> <script> [arguments]
   local name=$1 i; shift
